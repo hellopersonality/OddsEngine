@@ -837,6 +837,12 @@ function spawnCoin(c){c.hidden=false;c.j.s.t=1;c.j.s.v+=8;c.j.moveTo(c.tx,c.ty);
   // arcs: a toss up and to one side, so each coin curves out of its die instead of sliding in a straight line
   if(cfg.punch){const dx=c.tx-c.j.p.x.x;c.j.p.y.v-=420+Math.random()*320;c.j.p.x.v+=-Math.sign(dx||1)*(60+Math.random()*120)+(Math.random()-.5)*160}}
 function clearCoins(){coins.forEach(c=>{c.j.hide();fading.push(c)});coins=[]}
+// end of a round: gravity suddenly takes over. Each coin gets a tiny jolt up, then falls (accelerating, drifting, tumbling)
+// behind the coin-op front as it rises, and off the bottom; without juice they just vanish as before
+function dropCoins(){if(!J){clearCoins();return}
+  coins.forEach(c=>{c.flipping=false;c.fall={x:0,y:0,vx:(Math.random()-.5)*140,vy:-(40+Math.random()*70),a:0,va:(Math.random()<.5?-1:1)*(4+Math.random()*5),wait:Math.random()*.07};fading.push(c)});coins=[]}
+function stepFalls(dt){fading.forEach(c=>{const f=c.fall;if(!f)return;if(f.wait>0){f.wait-=dt;return}
+  f.vy+=3000*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt})}
 const roll=d=>{const lo=Math.min(d.p.min,d.sides);return lo+Math.floor(Math.random()*(d.sides-lo+1))};
 const anyFace=d=>1+Math.floor(Math.random()*d.sides);
 const nbrs=c=>coins.filter(o=>o!==c&&Math.hypot(o.tx-c.tx,o.ty-c.ty)<(c.cell||999)*1.15);
@@ -846,7 +852,7 @@ const nbrs=c=>coins.filter(o=>o!==c&&Math.hypot(o.tx-c.tx,o.ty-c.ty)<(c.cell||99
 // clear the tray back to its idle state as soon as a press has played out
 function resetTray(){
   ph.paid=[];ph.miss=[];ph.lines=[];tease=null;
-  clearCoins();
+  dropCoins();
   dice.forEach(d=>{d.hl=0;d.armed=false});
 }
 let updPending=false;
@@ -1156,7 +1162,9 @@ function endPress(){
   const tot=ph.tot;
   if(tot>0&&J&&ph.n>1)world.popText('+'+fmt(tot),W/2,(coinTop+playBot)/2,{size:Math.min(58,W/7),layers:2,kick:6,life:.9,ci:2});
   if(!calibrating()){S.avg=S.avgN?S.avg*.8+tot*.2:tot;S.avgN++}
-  save();at(T+(ph.n>1?.4:.25),()=>{resetTray();setBusy(false)});
+  save();at(T+(ph.n>1?.4:.25),()=>{resetTray();
+    // the coins get a head start on gravity, then the coin-op front rises and chases them down
+    if(J)at(T+.24,()=>setBusy(false));else setBusy(false)});
 }
 
 // ================= level up =================
@@ -1502,12 +1510,13 @@ function glyph(g,type,r,dir){
 }
 function drawCoin(c){
   const j=c.j,t=j.xf();if(t.s<.02)return;const r=c.r;let w=1,face=c.face||'h',sn=0;
+  const F=c.fall;if(F){t.x+=F.x;t.y+=F.y;w=Math.max(.15,Math.abs(Math.cos(F.a)));sn=Math.sin(F.a)}
   let hop=()=>0;
   if(c.flipping){const p0=Math.min(1,(T-c.t0)/c.dur),p=c.tease?1-Math.pow(1-p0,3):1-Math.pow(1-p0,1.6),ang=p*(c.spins||(c.res==='h'?6:7))*Math.PI,cs=Math.cos(ang);w=Math.abs(cs);sn=Math.sin(ang);face=cs>=0?'h':'t';
     // gravity hop: fast up, hangs at the top, falls back down and lands as the flip resolves (shadow copies trail a little behind)
     if(!c.tease&&cfg.punch)hop=(lag=0)=>{const q=Math.max(0,Math.min(1,p0-lag*(1-p0)));return 4*q*(1-q)*r*1.1}}
   const typ=c.look||c.type||'plain',spec=typ!=='plain',gold=typ==='gold',ew=r*Math.max(.1,w),step=cycleIndex(),a=J?Math.max(j.motion,c.hl,c.flipping?.8:0,gold?.6:0):0,Hd=face==='h',lw=Math.max(2,r*.08);
-  if(cfg.shadow&&a>.02&&!(c.ra<1))for(let L=(gold?2:cfg.layers)-1;L>=0;L--){const q=j.shadowXf(L,cfg.offset*r/30);ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(q.x,q.y-hop((L+1)*.05));ctx.rotate(q.r);ctx.scale(q.s*(q.sx??1),q.s*(q.sy??1));ctx.fillStyle=pal(step+j.ci+L*2);ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=th.line;ctx.stroke();ctx.restore()}
+  if(cfg.shadow&&a>.02&&!(c.ra<1))for(let L=(gold?2:cfg.layers)-1;L>=0;L--){const q=j.shadowXf(L,cfg.offset*r/30);ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(q.x+(F?F.x:0),q.y-hop((L+1)*.05)+(F?F.y:0));ctx.rotate(q.r);ctx.scale(q.s*(q.sx??1),q.s*(q.sy??1));ctx.fillStyle=pal(step+j.ci+L*2);ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=th.line;ctx.stroke();ctx.restore()}
   ctx.save();ctx.translate(t.x,t.y-hop());ctx.scale(t.s*(t.sx??1),t.s*(t.sy??1));if(tease&&c!==tease.c&&!tease.line.cs.includes(c))ctx.globalAlpha=.28;if(c.ra<1)ctx.globalAlpha*=Math.max(0,c.ra);
   const dim=c.dim&&!c.flipping,blank=!c.face&&!c.flipping,fill=blank?th.blank:Hd?COINS[typ].col:dim?th.tails:th.mid,clw=Math.max(3,r*.11);
   // 3D flip: the coin turns about its vertical axis, so its edge shows as a band on the side turning away,
@@ -1780,7 +1789,8 @@ function frame(now){
   world.update(raw,H+200);score.update(dt);stepHeat(raw);stepBg(raw);stepEra(raw);
   // the score only colour-cycles while points are arriving (and while it is still counting up), then eases back to the calm UI colour
   {const scoring=score.shown<score.value-.5||performance.now()-(score.t||-1e9)<600;scoreLive+=((scoring?1:0)-scoreLive)*Math.min(1,raw*(scoring?14:3))}
-  fading=fading.filter(c=>{const gone=c.j.s.t===0&&c.j.s.x<.02;if(gone)world.items.delete(c.j);return!gone});
+  stepFalls(dt);
+  fading=fading.filter(c=>{const gone=c.fall?c.j.p.y.x+c.fall.y-c.r*2>H:c.j.s.t===0&&c.j.s.x<.02;if(gone)world.items.delete(c.j);return!gone});
   // level-up: wait for the press and every flying coin to finish, then celebrate, then show cards
   if(!lvlOpen&&lvDelay<0&&!busy&&!world.coins.some(c=>c.fly)&&score.value>=need()){
     lvDelay=J?.55:.1;go.classList.remove('down');sfx.levelup();
@@ -1915,7 +1925,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261128185238';let updShown=false,updDismissed='';
+const BUILD='20261128203223';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
