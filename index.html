@@ -1501,17 +1501,28 @@ function glyph(g,type,r,dir){
   else if(type==='crown'){g.beginPath();[[-.5,.32],[-.5,-.28],[-.25,.02],[0,-.44],[.25,.02],[.5,-.28],[.5,.32]].forEach(([x,y],i)=>i?g.lineTo(x*r,y*r):g.moveTo(x*r,y*r));g.closePath();g.fill()}
 }
 function drawCoin(c){
-  const j=c.j,t=j.xf();if(t.s<.02)return;const r=c.r;let w=1,face=c.face||'h';
+  const j=c.j,t=j.xf();if(t.s<.02)return;const r=c.r;let w=1,face=c.face||'h',sn=0;
   let hop=()=>0;
-  if(c.flipping){const p0=Math.min(1,(T-c.t0)/c.dur),p=c.tease?1-Math.pow(1-p0,3):1-Math.pow(1-p0,1.6),ang=p*(c.spins||(c.res==='h'?6:7))*Math.PI,cs=Math.cos(ang);w=Math.abs(cs);face=cs>=0?'h':'t';
+  if(c.flipping){const p0=Math.min(1,(T-c.t0)/c.dur),p=c.tease?1-Math.pow(1-p0,3):1-Math.pow(1-p0,1.6),ang=p*(c.spins||(c.res==='h'?6:7))*Math.PI,cs=Math.cos(ang);w=Math.abs(cs);sn=Math.sin(ang);face=cs>=0?'h':'t';
     // gravity hop: fast up, hangs at the top, falls back down and lands as the flip resolves (shadow copies trail a little behind)
     if(!c.tease&&cfg.punch)hop=(lag=0)=>{const q=Math.max(0,Math.min(1,p0-lag*(1-p0)));return 4*q*(1-q)*r*1.1}}
   const typ=c.look||c.type||'plain',spec=typ!=='plain',gold=typ==='gold',ew=r*Math.max(.1,w),step=cycleIndex(),a=J?Math.max(j.motion,c.hl,c.flipping?.8:0,gold?.6:0):0,Hd=face==='h',lw=Math.max(2,r*.08);
   if(cfg.shadow&&a>.02&&!(c.ra<1))for(let L=(gold?2:cfg.layers)-1;L>=0;L--){const q=j.shadowXf(L,cfg.offset*r/30);ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(q.x,q.y-hop((L+1)*.05));ctx.rotate(q.r);ctx.scale(q.s*(q.sx??1),q.s*(q.sy??1));ctx.fillStyle=pal(step+j.ci+L*2);ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=th.line;ctx.stroke();ctx.restore()}
   ctx.save();ctx.translate(t.x,t.y-hop());ctx.scale(t.s*(t.sx??1),t.s*(t.sy??1));if(tease&&c!==tease.c&&!tease.line.cs.includes(c))ctx.globalAlpha=.28;if(c.ra<1)ctx.globalAlpha*=Math.max(0,c.ra);
   const dim=c.dim&&!c.flipping,blank=!c.face&&!c.flipping,fill=blank?th.blank:Hd?COINS[typ].col:dim?th.tails:th.mid,clw=Math.max(3,r*.11);
-  chunkBase(ctx,rotPts(ellPts(ew,r),t.r),Math.max(3,r*.2),fill,clw);ctx.rotate(t.r);
-  ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.fill();ctx.lineWidth=clw;ctx.strokeStyle=th.line;ctx.stroke();
+  // 3D flip: the coin turns about its vertical axis, so its edge shows as a band on the side turning away,
+  // widest when edge-on; the band gets reeding lines, and the face darkens and catches a sliding glint as it turns
+  const ex=sn*r*.4,E0=ellPts(ew,r),Eb=Math.abs(ex)>.5?E0.concat(E0.map(([x,y])=>[x+ex,y])):E0;
+  chunkBase(ctx,rotPts(Eb,t.r),Math.max(3,r*.2),fill,clw);ctx.rotate(t.r);
+  if(Math.abs(ex)>r*.06){ctx.save();ctx.beginPath();ctx.ellipse(ex,0,ew,r,0,0,7);ctx.rect(0,-r,ex,2*r);ctx.clip();
+    ctx.strokeStyle=th.line;ctx.globalAlpha*=.4;ctx.lineWidth=Math.max(1.5,r*.045);ctx.beginPath();
+    for(let k=-6;k<=6;k++){const y=k*r/6.5,h=Math.sqrt(Math.max(0,1-(y/r)**2));ctx.moveTo(h*ew*Math.sign(ex)*-.2,y);ctx.lineTo(ex+h*ew*Math.sign(ex),y)}
+    ctx.stroke();ctx.restore()}
+  ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.fill();
+  if(c.flipping){ctx.save();ctx.clip();
+    ctx.fillStyle=`rgba(0,0,0,${(1-w)*.32})`;ctx.fillRect(-ew,-r,2*ew,2*r);
+    const gx=-sn*ew*.7;ctx.globalAlpha*=.55*Math.min(1,w*1.6);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(gx-ew*.18,-r);ctx.lineTo(gx+ew*.06,-r);ctx.lineTo(gx+ew*.26,r);ctx.lineTo(gx+ew*.02,r);ctx.fill();ctx.restore()}
+  ctx.lineWidth=clw;ctx.strokeStyle=th.line;ctx.beginPath();ctx.ellipse(0,0,ew,r,0,0,7);ctx.stroke();
   if(spec&&!Hd||spec&&blank){ctx.lineWidth=Math.max(3,r*.16);ctx.strokeStyle=COINS[typ].col;ctx.beginPath();ctx.ellipse(0,0,ew*.78,r*.78,0,0,7);ctx.stroke();ctx.strokeStyle=th.line}
   ctx.lineWidth=Math.max(2,r*.07);ctx.beginPath();ctx.ellipse(0,0,ew*.8,r*.8,0,0,7);ctx.stroke();
   if(c.look){ctx.save();ctx.setLineDash([r*.16,r*.12]);ctx.lineWidth=Math.max(2,r*.08);ctx.strokeStyle=COINS.mirror.col;ctx.beginPath();ctx.ellipse(0,0,ew*.92,r*.92,0,0,7);ctx.stroke();ctx.restore()}
@@ -1904,7 +1915,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261128165705';let updShown=false,updDismissed='';
+const BUILD='20261128185238';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
