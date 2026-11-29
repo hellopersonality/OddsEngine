@@ -203,10 +203,29 @@ button{font:inherit;color:var(--ink)}
 .amb .card.idle{animation:none;opacity:1;animation:float 3.2s ease-in-out infinite;animation-delay:var(--fd)}
 .amb #again{animation:breathe 3s ease-in-out infinite}
 .amb .prow:nth-child(odd){animation:bob 4.6s ease-in-out infinite}.amb .prow:nth-child(even){animation:bob 4.6s ease-in-out -2.3s infinite}
+/* CRT: the GL copy of the board takes over from the 2D canvas, and a scanline/vignette overlay covers the whole screen */
+#crt{pointer-events:none;display:none}
+html.crt #crt{display:block}html.crt #cv{opacity:0}
+#crtFx{position:fixed;inset:0;pointer-events:none;z-index:2147483000;display:none}
+html.crt #crtFx{display:block;
+  background:
+    radial-gradient(ellipse 120% 100% at 50% 50%,transparent 62%,rgba(0,0,0,.32) 100%),
+    repeating-linear-gradient(180deg,rgba(0,0,0,.15) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,rgba(255,40,80,.035) 0 1px,rgba(40,255,120,.035) 1px 2px,rgba(60,120,255,.035) 2px 3px);
+  box-shadow:inset 0 0 80px rgba(0,0,0,.4),inset 0 0 14px rgba(0,0,0,.45);
+  animation:crtFlick 6s steps(60) infinite}
+html.crt[data-skin=light] #crtFx{background:
+    radial-gradient(ellipse 120% 100% at 50% 50%,transparent 62%,rgba(30,20,60,.28) 100%),
+    repeating-linear-gradient(180deg,rgba(20,10,40,.1) 0 1px,transparent 1px 3px);
+  box-shadow:inset 0 0 70px rgba(30,20,60,.3)}
+@keyframes crtFlick{0%,100%{opacity:1}31%{opacity:.94}32%{opacity:1}77%{opacity:.97}78%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.crt #crtFx{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="cv" aria-label="Coin and dice tray"></canvas>
+<canvas id="crt" aria-hidden="true"></canvas>
+<div id="crtFx" aria-hidden="true"></div>
 <div id="probe"></div>
 <div id="upd" class="slab" role="status"><span>New version ready</span><button id="updGo" class="slab bright">Update</button><button id="updLater" class="slab" aria-label="Dismiss">Later</button></div>
 <div id="opt">
@@ -222,6 +241,7 @@ button{font:inherit;color:var(--ink)}
       <label for="vSfx">Effects</label><input type="range" id="vSfx" min="0" max="100" step="1">
     </div>
     <button class="tog slab" id="tSkin" aria-pressed="false">Light mode</button>
+    <button class="tog slab" id="tCrt" aria-pressed="false">CRT</button>
     <button class="tog slab" id="tReset">Reset save</button>
   </div>
 </div>
@@ -1945,6 +1965,47 @@ let last=performance.now(),lastPal=null;
 const panelEl=$('#panel'),optOpen=()=>panelEl.classList.contains('open');
 const isPaused=()=>optOpen()||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||menuOpen;
 function closeOpt(){panelEl.classList.remove('open');$('#optBtn').setAttribute('aria-expanded','false')}
+// ---------- CRT post-processing: bloom + a little colour fringing on the board, via WebGL ----------
+// each frame the 2D canvas is uploaded as a texture; bright parts are blurred at quarter size and added back on top
+let crtOn=false,crtGL=null;
+function crtInit(){const c=$('#crt'),gl=c.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false});if(!gl)return null;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const VS='attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  const prog=fs=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;'+fs));gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p};
+  const P={
+    // keep only what's bright, softly, so glowing coins, dice and text bloom but dark backgrounds stay put
+    bright:prog('uniform sampler2D t;uniform float th;void main(){vec4 s=texture2D(t,uv);vec3 c=s.rgb*s.a;float l=max(c.r,max(c.g,c.b));float w=smoothstep(th,1.,l);gl_FragColor=vec4(c*w*w,1.);}'),
+    blur:prog('uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,uv).rgb*.2270;c+=(texture2D(t,uv+d*1.3846).rgb+texture2D(t,uv-d*1.3846).rgb)*.3162;c+=(texture2D(t,uv+d*3.2308).rgb+texture2D(t,uv-d*3.2308).rgb)*.0703;gl_FragColor=vec4(c,1.);}'),
+    // the board with a hair of chromatic aberration toward the edges, plus the glow
+    comp:prog('uniform sampler2D t;uniform sampler2D b;uniform float k;uniform vec2 px;void main(){vec2 o=(uv-.5)*px*2.2;'+
+      'vec4 s=texture2D(t,uv),r=texture2D(t,uv+o),bl=texture2D(t,uv-o);vec3 c=vec3(r.r*r.a,s.g*s.a,bl.b*bl.a);float a=max(s.a,max(r.a,bl.a));vec3 g=texture2D(b,uv).rgb*k;'+
+      // the canvas is see-through over the page background: keep its alpha, and let the glow spill onto the background too
+      'vec3 o2=c+g;float ga=max(g.r,max(g.g,g.b));float oa=clamp(a+ga*(1.-a),0.,1.);gl_FragColor=vec4(oa>0.?o2/oa:o2,oa);}')};
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const tex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(f=>gl.texParameteri(gl.TEXTURE_2D,f,gl.LINEAR));
+    [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(f=>gl.texParameteri(gl.TEXTURE_2D,f,gl.CLAMP_TO_EDGE));return t};
+  const src=tex(),fb=[0,1].map(()=>{const t=tex(),f=gl.createFramebuffer();return{t,f,w:0,h:0}});
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();crtGL=null;setCrt(false)});
+  return{gl,c,P,buf,src,fb}}
+function crtPass(p,target,w,h,tex,u){const{gl,buf}=crtGL;gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(gl.getUniformLocation(p,i?'b':'t'),i)});
+  for(const k in u){const v=u[k],l=gl.getUniformLocation(p,k);Array.isArray(v)?gl.uniform2f(l,v[0],v[1]):gl.uniform1f(l,v)}
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+function crtRender(){if(!crtGL)return;const{gl,c,P,src,fb}=crtGL,w=cv.width,h=cv.height;if(!w||!h)return;
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const bw=Math.max(1,w>>2),bh=Math.max(1,h>>2);
+  fb.forEach(f=>{if(f.w!==bw||f.h!==bh){f.w=bw;f.h=bh;gl.bindTexture(gl.TEXTURE_2D,f.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,bw,bh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,f.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,f.t,0)}});
+  gl.bindTexture(gl.TEXTURE_2D,src);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  const light=skin==='light';
+  crtPass(P.bright,fb[0].f,bw,bh,[src],{th:light?.86:.68});
+  for(let i=0;i<2;i++){const s=1+i*1.5;crtPass(P.blur,fb[1].f,bw,bh,[fb[0].t],{d:[s/bw,0]});crtPass(P.blur,fb[0].f,bw,bh,[fb[1].t],{d:[0,s/bh]})}
+  crtPass(P.comp,null,w,h,[src,fb[0].t],{k:light?.3:.7,px:[1/w,1/h]})}
+function setCrt(on){if(on&&!crtGL){try{crtGL=crtInit()}catch(e){console.warn('CRT off:',e);crtGL=null}if(!crtGL)on=false}
+  crtOn=on;document.documentElement.classList.toggle('crt',on);$('#tCrt').setAttribute('aria-pressed',on?'true':'false');try{localStorage.setItem('oddsEngine.crt',on?'1':'0')}catch(e){}}
 function frame(now){
   const P=isPaused(),raw=P?0:Math.min(.05,(now-last)/1000);last=now;const dt=raw*cfg.timeScale;T+=dt;
   for(let guard=0;guard<8;guard++){const due=events.filter(e=>e.t<=T);if(!due.length)break;events=events.filter(e=>e.t>T);due.sort((a,b)=>a.t-b.t).forEach(e=>e.fn())}
@@ -1978,7 +2039,7 @@ function frame(now){
   refreshGo();
   musicTick();
   if(!goHidden&&!inserting&&!sw&&!isPaused()){idleT+=raw;if(idleT>IDLE_HINT&&!go.classList.contains('idle'))go.classList.add('idle')}else{idleT=0;go.classList.remove('idle')}
-  draw();
+  draw();if(crtOn)crtRender();
   const ci=cycleIndex(),pk=J?ci:-1;if(pk!==lastPal){lastPal=pk;const rs=document.documentElement.style;rs.setProperty('--pal',J?pal(ci):'#ffd400');rs.setProperty('--pal2',J?pal(ci+3):'#00b7f0')}
   requestAnimationFrame(frame);
 }
@@ -2099,7 +2160,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261129142028';let updShown=false,updDismissed='';
+const BUILD='20261129192519';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2153,6 +2214,8 @@ tog($('#tSound'),sound);
   el.addEventListener('input',()=>{vol[k]=el.value/100;applyVol();saveVol()});el.addEventListener('change',()=>{if(k!=='music'){audio();sfx.ping()}})});
 function applySkin(){syncEra(true);document.documentElement.dataset.skin=skin;$('#tSkin').setAttribute('aria-pressed',skin==='light'?'true':'false');try{localStorage.setItem('oddsEngine.skin',skin)}catch(e){}}
 $('#tSkin').addEventListener('click',()=>{skin=skin==='dark'?'light':'dark';applySkin()});
+$('#tCrt').addEventListener('click',()=>setCrt(!crtOn));
+try{if(localStorage.getItem('oddsEngine.crt')==='1')setCrt(true)}catch(e){}
 applySkin();
 let resetArm=-1e9;
 $('#tReset').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-resetArm>2500){resetArm=performance.now();b.textContent='Tap again to reset';return}
