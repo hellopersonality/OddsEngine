@@ -160,6 +160,11 @@ button{font:inherit;color:var(--ink)}
 @keyframes slam{from{transform:scale(2.2) rotate(-8deg);opacity:0}}
 .sub{margin:-6px 0 0;font-weight:700;color:#f7f0e1;text-align:center;text-wrap:balance;max-width:34ch}
 .sub span{display:block}
+.sub .deal{display:table;margin:2px auto 8px;padding:4px 12px;border:3px solid #0a0812;border-radius:9px;background:var(--cyan,#00b7f0);color:#0a0812;font:13px/1.2 "Archivo Black",sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #0a0812;animation:slam .45s cubic-bezier(.2,1.7,.4,1)}
+.sub .deal.era{background:#ffd400}
+/* 4 or 5 cards: a wider box, cards wrap in centred rows */
+#lvBox.wide{max-width:1180px}
+#cards.many{display:flex;flex-wrap:wrap;justify-content:center}#cards.many>.card{flex:1 1 180px;max-width:224px}
 .fit{white-space:nowrap;overflow:hidden}
 #cards{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .card{position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto auto 1fr auto;justify-items:center;text-align:center;gap:7px;padding:var(--pt,14px) 14px 12px;overflow:visible;cursor:pointer;border:0;background:none;color:var(--ink);font:inherit;opacity:0;animation:flipIn .38s cubic-bezier(.2,1.5,.4,1) forwards;transition:translate .06s,box-shadow .06s}
@@ -180,7 +185,7 @@ button{font:inherit;color:var(--ink)}
 .card .lv{position:absolute;top:36px;right:8px;padding:2px 7px;border:3px solid var(--line);border-radius:8px;background:var(--pink);color:#0d0a18;font:12px/1.3 "Archivo Black",sans-serif}
 #reroll,#skipUp{min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
 #reroll:disabled{opacity:.4;cursor:default}
-@media(max-width:560px){#cards{grid-template-columns:minmax(0,1fr);gap:18px}.card{grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto auto auto;text-align:left;justify-items:start;column-gap:12px;row-gap:3px;padding:12px 14px 12px var(--pl,16px)}
+@media(max-width:560px){#cards{grid-template-columns:minmax(0,1fr);gap:18px}#cards.many{display:grid;gap:12px}#cards.many>.card{max-width:none;padding-top:7px;padding-bottom:7px;row-gap:0}#lvBox.wide{gap:8px}#lvBox.wide .sub .deal{margin:0 auto 4px}.card{grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto auto auto;text-align:left;justify-items:start;column-gap:12px;row-gap:3px;padding:12px 14px 12px var(--pl,16px)}
   .card .band{grid-column:2;margin-bottom:2px}.card canvas{grid-column:1;grid-row:1/5;width:56px;height:56px;align-self:center}.card b,.card small,.card .dest{grid-column:2}.card .dest{border:0;padding:0;justify-content:flex-start;font-size:10.5px}.card .lv{top:auto;bottom:10px}
 }
 #pouchClose,#dieClose,#instClose{flex:none;width:44px;height:44px;font:22px/1 "Archivo Black",sans-serif;cursor:pointer}
@@ -476,7 +481,7 @@ function stepEra(dt){syncEra(false);if(eraMix<1){eraMix=Math.min(1,eraMix+dt/2.2
 // ================= game state =================
 const KEY='oddsEngine.v8',$=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),ui=$('#ui'),go=$('#go'),lvlEl=$('#lvl'),cardsEl=$('#cards'),rerollBtn=$('#reroll');
-const FRESH={dragged:0,pouch:[],lineMult:3,lv:1,slots:5,left:0,budget:0,calib:0,rebate:0,dice:0,sides:[],val:1,luck:0,reflip:0,minFace:1,gold:0,perf:2,sixes:0,chain:0,boom:0,avg:0,avgN:0,rerolls:2,presses:0,best:0};
+const FRESH={dragged:0,pouch:[],lineMult:3,lv:1,slots:5,left:0,budget:0,calib:0,rebate:0,dice:0,sides:[],val:1,luck:0,reflip:0,minFace:1,gold:0,perf:2,sixes:0,chain:0,boom:0,avg:0,avgN:0,rerolls:2,presses:0,best:0,deal:0};
 const SIDES=[4,6,8,10,12,20];
 // ---- coin types: live in the pouch; specials with neighbour effects resolve in an effects step after the flips ----
 const COINS={
@@ -581,13 +586,13 @@ const POOL=[
 // a die upgrade's card level is its lowest level across the dice you own, so it keeps coming until every die has it
 const dlv=k=>dice.length?Math.min(...dice.map(d=>d.p[k])):0;
 const RW=[10,4.5,1.6];
-function drawOffers(){
+function drawOffers(n=3){
   const avail=POOL.filter(p=>p.lvl()<p.max&&(!p.dice||S.dice>0)&&(!p.ok||p.ok())&&!(S.lv===1&&p.r===2)),out=[];
   if(!S.dice){const d=avail.find(p=>p.id==='d6');if(d)out.push(d)}
   // every level-up after the first die shows one special coin: rarity matters less here, and types you don't own yet are favoured
   else{const cs=avail.filter(p=>p.coin),cw=p=>[3,2,1][p.r]*(countOf(p.coin)?1:2.5);let t=cs.reduce((a,p)=>a+cw(p),0)*Math.random();
     for(const p of cs){t-=cw(p);if(t<=0){out.push(p);break}}}
-  while(out.length<3){const left=avail.filter(p=>!out.includes(p));if(!left.length)break;
+  while(out.length<n){const left=avail.filter(p=>!out.includes(p));if(!left.length)break;
     const wt=p=>RW[p.r]*(p.w||1);let t=left.reduce((a,p)=>a+wt(p),0)*Math.random();for(const p of left){t-=wt(p);if(t<=0){out.push(p);break}}}
   return out.sort(()=>Math.random()-.5);
 }
@@ -1253,8 +1258,15 @@ function openType(t){const q=CT[t],B=$('#dieBody');B.innerHTML='';
   if(now){B.appendChild(el('h3','ptitle','RIGHT NOW'));B.appendChild(el('p','note',now))}
   B.appendChild(el('h3','ptitle','READING A CARD'));B.appendChild(el('p','note','The shape and coloured pill show the type. A blue gem means rare; a gold gem and rainbow edge mean legendary. The footer says where it goes.'));
   dieDlg.classList.add('open');requestAnimationFrame(fitAll);setTimeout(()=>$('#dieClose').focus(),30)}
+// how many cards a level-up deals: never fewer than 3; finishing an era (levels 10, 20, ...) always deals 5; otherwise
+// a lucky 4 now and then. The count is kept in the save so a reload can't re-roll it, and rerolls keep it
+const LUCKY4=.2;
+function dealCount(){if(!S.deal)S.deal=S.lv%10===0?5:Math.random()<LUCKY4?4:3;return S.deal}
+function dealSub(){const n=dealCount(),sub=$('.sub');sub.textContent='';
+  if(n>3){const t=document.createElement('b');t.className='deal'+(n>4?' era':'');t.textContent=n>4?'ERA BONUS · 5 CARDS':'LUCKY DEAL · 4 CARDS';sub.append(t)}
+  sub.append('Pick one')}
 function showCards(){
-  offersNow=drawOffers();cardsEl.innerHTML='';
+  const n=dealCount();offersNow=drawOffers(n);cardsEl.innerHTML='';cardsEl.classList.toggle('many',n>3);$('#lvBox').classList.toggle('wide',n>3);
   offersNow.forEach((p,i)=>{
     const t=ctype(p),b=document.createElement('button');b.className=`card r${p.r} t-${t}`;b.dataset.t=t;b.dataset.r=p.r;b.style.animationDelay=(i*.13)+'s';b.style.setProperty('--tc',CT[t].col);
     b.setAttribute('aria-label',`${RN[p.r]} ${CT[t].word.toLowerCase()}: ${p.name}. ${p.desc()}`);
@@ -1276,13 +1288,13 @@ function showCards(){
 function openLevel(){
   lvlOpen=true;go.classList.remove('down');bgKick(W/2,H/2,1,2,true);
   $('#lvTitle').textContent='LEVEL '+(S.lv+1);
-  lvlEl.classList.add('open');showCards();
+  lvlEl.classList.add('open');showCards();dealSub();
 }
 function pick(p,swapIdx){
   if(!lvlOpen)return;
   if((p.die||p.charm)&&line.length>=S.slots&&swapIdx===undefined){showSwap(p);return}
   if(p.part&&S.parts.length>=PSLOTS&&swapIdx===undefined){showPartSwap(p);return}
-  lvlOpen=false;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();maybeAskInstall();
+  lvlOpen=false;S.deal=0;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();maybeAskInstall();
   world.coins=[];const carry=Math.max(0,score.value-need());score.value=score.shown=carry;const wasCalib=calibrating();if(wasCalib)S.budget=BUDGET;S.lv++;S.left=budget();
   if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}
   if(S.lv%4===0)S.rerolls++;freePips.clear();
@@ -1346,7 +1358,7 @@ function confirmSwap(p,i,isPart){
 // skipping is a pick that applies nothing: the level still advances, score carries over and presses refill
 const SKIP={id:'skip',name:'Skipped'};
 $('#skipUp').addEventListener('click',()=>pick(SKIP));
-function hideSwap(){cardsEl.hidden=false;rerollBtn.hidden=false;$('#skipUp').hidden=false;$('#swap').hidden=true;$('.sub').textContent='Pick one'}
+function hideSwap(){cardsEl.hidden=false;rerollBtn.hidden=false;$('#skipUp').hidden=false;$('#swap').hidden=true;dealSub()}
 $('#swapBack').addEventListener('click',()=>{hideSwap();sfx.press()});
 function coinIcon(c,type,size,minus){const g=c.getContext('2d');c.width=c.height=size*2;g.scale(2,2);g.translate(size/2,size/2);g.lineWidth=3;g.strokeStyle=th.line;
   const r=size*.34,col=COINS[type].col;g.translate(0,-r*.12);chunkBase(g,ellPts(r,r),r*.2,col,3);g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.lineWidth=3;g.stroke();
@@ -1930,7 +1942,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261128203649';let updShown=false,updDismissed='';
+const BUILD='20261129032315';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();

@@ -4,7 +4,7 @@ A juicy, neo-brutalist chance machine for the browser. One play sets the whole m
 
 ## How it plays
 - **Level 1** starts you with a d6 in the first lineup slot and free plays (no limit). Fill the bar to level up. The first level-up offers no legendaries yet, so the first pick stays easy to read.
-- **Level ups** offer three upgrade cards (Common / Rare / Legendary), survivor-style. Rerolls are earned every 4 levels.
+- **Level ups** offer upgrade cards (Common / Rare / Legendary), survivor-style: usually three, sometimes a Lucky Deal of four (about 1 in 5), and always an Era Bonus of five when you finish an era (levels 10, 20, ...). The count is saved, so a reload can't re-roll it, and rerolls keep it. Rerolls are earned every 4 levels.
 - **Randomizers** (d6 to d20 dice) take up limited slots (5 to start). When full, a new die is swapped in for an old one.
 - **Paylines:** any straight run of 3+ coins in the layout counts: across, down or along either diagonal. All heads pays a multiplier. When a line is one coin away, the machine pauses for a tease.
 - **Pouch:** plain coins are unlimited; the pouch holds your special coins (golden, lead, wild, ember, magnet, crown), won from level-up cards. Every special you own joins exactly once per play at a random spot, and plain coins fill the rest. Specials that react to their neighbours resolve in an effects step after the flips.
