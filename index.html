@@ -493,7 +493,7 @@ const COINS={
   magnet:{name:'Magnet coin',col:'#00b7f0',desc:'Heads: tails next to it flip again'},
   crown:{name:'Crown coin',col:'#ff0d7e',desc:'Heads, and 2+ coins next to it all heads: pays 10×'},
   mirror:{name:'Mirror coin',col:'#b2a2ff',desc:'Copies the coin its arrow points at'},
-  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>`Eats tails next to it. Each bite: +1 for good${S.chomp?` (now +${fmt(S.chomp)})`:''}`}};
+  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>`Heads: eats tails next to it. Each bite: +1 for good${S.chomp?` (now +${fmt(S.chomp)})`:''}`}};
 // coin descriptions can be live (Chomp shows how much it has eaten)
 const cdesc=t=>{const d=COINS[t].desc;return typeof d==='function'?d():d};
 // mirrors copy first (their targets must be settled), then magnets pull, then embers, then crowns
@@ -1150,8 +1150,8 @@ function runFx(c){
     else{sfx.miss(true);fxPop(c,nb.length<2?'needs company':off===1?'CROWN: 1 OFF':'crown missed',{size:18,ci:1})}
   }
 }
-// Chomp coins eat the tails next to them once scoring is done: each bite is +1 to every Chomp coin's pay, for good
-function chompStep(){const ch=coins.filter(c=>c.type==='chomp');if(!ch.length)return false;
+// Chomp coins that landed heads eat the tails next to them once scoring is done: each bite is +1 to every Chomp coin's pay, for good
+function chompStep(){const ch=coins.filter(c=>c.type==='chomp'&&c.final&&c.res==='h');if(!ch.length)return false;
   const taken=new Set();let t=T+.25,any=false;
   ch.forEach(c=>{const food=nbrs(c).filter(o=>o.final&&o.res!=='h'&&!o.eaten&&!taken.has(o));if(!food.length)return;any=true;food.forEach(o=>taken.add(o));
     at(t,()=>{c.hl=1;c.j.punch(16).wobble(.5);sfx.fx(1);fxPop(c,'CHOMP!',{ci:4,layers:2});world.shake(.15);
@@ -2099,7 +2099,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261129141130';let updShown=false,updDismissed='';
+const BUILD='20261129142028';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
