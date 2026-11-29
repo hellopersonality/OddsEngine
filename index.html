@@ -501,7 +501,7 @@ function stepEra(dt){syncEra(false);if(eraMix<1){eraMix=Math.min(1,eraMix+dt/2.2
 // ================= game state =================
 const KEY='oddsEngine.v8',$=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),ui=$('#ui'),go=$('#go'),lvlEl=$('#lvl'),cardsEl=$('#cards'),rerollBtn=$('#reroll');
-const FRESH={dragged:0,pouch:[],lineMult:3,lv:1,slots:5,left:0,budget:0,calib:0,rebate:0,dice:0,sides:[],val:1,luck:0,reflip:0,minFace:1,gold:0,perf:2,sixes:0,chain:0,boom:0,avg:0,avgN:0,rerolls:2,presses:0,best:0,deal:0,chomp:0};
+const FRESH={dragged:0,pouch:[],lineMult:3,lv:1,slots:5,left:0,budget:0,calib:0,rebate:0,dice:0,sides:[],val:1,luck:0,reflip:0,minFace:1,gold:0,perf:2,sixes:0,chain:0,boom:0,avg:0,avgN:0,rerolls:2,presses:0,best:0,deal:0};
 const SIDES=[4,6,8,10,12,20];
 // ---- coin types: live in the pouch; specials with neighbour effects resolve in an effects step after the flips ----
 const COINS={
@@ -513,7 +513,7 @@ const COINS={
   magnet:{name:'Magnet coin',col:'#00b7f0',desc:'Heads: tails next to it flip again'},
   crown:{name:'Crown coin',col:'#ff0d7e',desc:'Heads, and 2+ coins next to it all heads: pays 10×'},
   mirror:{name:'Mirror coin',col:'#b2a2ff',desc:'Copies the coin its arrow points at'},
-  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>`Heads: eats tails next to it. Each bite: +1 for good${S.chomp?` (now +${fmt(S.chomp)})`:''}`}};
+  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>{const b=S.chompV.filter(v=>v>0);return`Heads: eats tails next to it. Each bite: +1 to that coin, for good${b.length?` (yours: ${b.map(v=>'+'+fmt(v)).join(', ')})`:''}`}}};
 // coin descriptions can be live (Chomp shows how much it has eaten)
 const cdesc=t=>{const d=COINS[t].desc;return typeof d==='function'?d():d};
 // mirrors copy first (their targets must be settled), then magnets pull, then embers, then crowns
@@ -560,7 +560,11 @@ const countOf=t=>S.pouch.filter(x=>x===t).length;
 // (if a press has fewer coins than specials, a random handful of specials make it). Positions are shuffled.
 let bag=[];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function drawPouch(n){const sp=shuffle([...S.pouch]).slice(0,n);while(sp.length<n)sp.push('plain');return shuffle(sp)}
+// each Chomp coin keeps its own bites: S.chompV[k] belongs to the k-th Chomp in the pouch, and board coins are tagged 'chomp#k'
+function syncChomp(){if(!Array.isArray(S.chompV))S.chompV=[];S.chompV=S.chompV.map(v=>+v||0);const n=countOf('chomp');while(S.chompV.length<n)S.chompV.push(0);S.chompV.length=n}
+const chompBites=c=>{let k=0;while(c&&c.type==='mirror'&&k<8){c=c.mtg;k++}return c&&c.ck>=0?S.chompV[c.ck]||0:0};
+function setType(c,tok){const[t,k]=String(tok).split('#');c.type=t;c.ck=k==null?-1:+k}
+function drawPouch(n){let k=0;const sp=shuffle(S.pouch.map(t=>t==='chomp'?'chomp#'+(k++):t)).slice(0,n);while(sp.length<n)sp.push('plain');return shuffle(sp)}
 const S={...FRESH,sides:[],pouch:[...FRESH.pouch],parts:[],fx:[],dp:[],charms:[],lineup:[]};
 // die upgrades belong to each die: boom = explosions in a row, reb = refunds on a max, min = lowest face, six = bonus coins on a max
 const newPerks=()=>({boom:0,reb:0,min:1,six:0});
@@ -568,7 +572,10 @@ const hasPart=id=>S.parts.includes(id);
 const score=new CountUp(0);
 const KEY_=KEY;try{const d=JSON.parse(localStorage.getItem(KEY_)||'null');if(d){for(const k in FRESH)if(typeof d[k]==='number')S[k]=d[k];if(Array.isArray(d.sides))S.sides=d.sides.map(Number).filter(v=>SIDES.includes(v));if(Array.isArray(d.pouch))S.pouch=d.pouch.filter(t=>COINS[t]&&t!=='plain');if(Array.isArray(d.parts))S.parts=d.parts.filter(id=>PARTS[id]).slice(0,PSLOTS);if(Array.isArray(d.fx))S.fx=d.fx.map(x=>FXD[x]?x:'');if(Array.isArray(d.charms))S.charms=d.charms.map(c=>c&&c.id==='ladder'?{...c,id:'pair'}:c).filter(c=>c&&CH[c.id]).map(c=>({id:c.id,v:+c.v||0}));if(Array.isArray(d.lineup))S.lineup=d.lineup.filter(k=>k==='c'||k==='d');
   // older saves had shared die upgrades: every die owned then keeps them
-  S.dp=Array.isArray(d.dp)?d.dp.map(o=>({boom:+o.boom||0,reb:+o.reb?1:0,min:Math.max(1,+o.min||1),six:+o.six||0})):(d.sides||[]).map(()=>({boom:+d.boom||0,reb:+d.rebate?1:0,min:Math.max(1,+d.minFace||1),six:+d.sixes||0}));score.value=score.shown=+d.score||0}}catch(e){}
+  S.dp=Array.isArray(d.dp)?d.dp.map(o=>({boom:+o.boom||0,reb:+o.reb?1:0,min:Math.max(1,+o.min||1),six:+o.six||0})):(d.sides||[]).map(()=>({boom:+d.boom||0,reb:+d.rebate?1:0,min:Math.max(1,+d.minFace||1),six:+d.sixes||0}));score.value=score.shown=+d.score||0;
+  // older saves shared one bite count across all Chomp coins: each keeps that much
+  S.chompV=Array.isArray(d.chompV)?d.chompV:S.pouch.filter(t=>t==='chomp').map(()=>+d.chomp||0)}}catch(e){}
+syncChomp();
 // every run starts with a d6 in the first slot: level 1 plays like the rest of the game
 if(S.dice<1){S.dice=1;S.sides=[6];S.lineup=['d',...S.lineup]}
 S.sides=S.sides.slice(0,S.dice);while(S.sides.length<S.dice)S.sides.push(6);
@@ -900,7 +907,7 @@ function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setIt
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
   if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(dice.length)addLine(`Your machine: ${line.map(o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides).concat(S.parts.map(id=>PARTS[id].name)).join(' · ')}`);
   $('#over').classList.add('open');fitAll();setTimeout(()=>$('#again').focus(),50)}
-function newRun(){$('#over').classList.remove('open');over=false;overDelay=-1;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
+function newRun(){$('#over').classList.remove('open');over=false;overDelay=-1;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
   clearLine();clearCoins();addDie(true,6);events=[];busy=false;save();layout();sfx.buy()}
 let goHold=0;
 function refreshGo(){const h=goHold>0||menuOpen||busy||lvlOpen||lvDelay>=0||over||overDelay>=0||(!calibrating()&&S.left<=0);if(h===goHidden)return;goHidden=h;go.classList.toggle('wait',h);if(!h)requestAnimationFrame(dealStickers);
@@ -913,7 +920,7 @@ function press(){
   if(!dice.length){
     let c=coins[0];
     if(!c||coins.length!==1){clearCoins();const s=coinSlots(1)[0];c=makeCoin(s.x,s.y,s,false);coins=[c]}
-    c.face=null;c.dim=0;c.final=false;c.netted=false;c.pc=false;c.copyVal=null;c.type=drawPouch(1)[0];c.res=resFor(c.type);ph.n=ph.left=1;
+    c.face=null;c.dim=0;c.final=false;c.netted=false;c.pc=false;c.copyVal=null;setType(c,drawPouch(1)[0]);c.res=resFor(c.type);ph.n=ph.left=1;
     at(.05,()=>startFlip(c));
   }else{
     clearCoins();
@@ -923,7 +930,7 @@ function press(){
     const sum=seqs.reduce((a,q)=>a+q.reduce((x,y)=>x+y,0),0);ph.seven=hasPart('sevens')&&sum>0&&sum%7===0;ph.sum=sum;ph.reelTrig=hasPart('reels')&&new Set(rolls).size<rolls.length;
     const sl=coinSlots(n);let g=0;
     const types=drawPouch(n);
-    const per=dice.map((d,i)=>{const mine=[];for(let k=0;k<counts[i];k++){const s_=sl[g],c=makeCoin(d.hx,d.hy,s_,true);c.cell=s_.cell;c.type=types[g++];c.res=resFor(c.type);coins.push(c);mine.push(c)}return mine});
+    const per=dice.map((d,i)=>{const mine=[];for(let k=0;k<counts[i];k++){const s_=sl[g],c=makeCoin(d.hx,d.hy,s_,true);c.cell=s_.cell;setType(c,types[g++]);c.res=resFor(c.type);coins.push(c);mine.push(c)}return mine});
     sfx.rattle();
     const spill=Math.max(.012,Math.min(.04,.5/Math.max(1,n))),land=dice.map((d,i)=>ROLL+i*LAND_GAP+(seqs[i].length-1)*BOOM);
     dice.forEach((d,i)=>{
@@ -1033,7 +1040,7 @@ function resolveCoin(c){
   c.flipping=false;c.face=c.res;c.pc=false;c.j.punch(10).wobble(.25).squash(.3);
   const k=ph.n>24?1:ph.n>8?2:3;
   if(c.res==='h'){
-    const gold=c.type==='gold';let v=c.copyVal!=null?c.copyVal:c.type==='lead'?1:c.type==='wild'?0:(S.val+S.chain*ph.streak)*(gold?5:1)+(c.type==='chomp'?S.chomp:0);ph.streak++;if(S.chain&&ph.streak>1)statHit('chain');c.val=v;c.final=true;
+    const gold=c.type==='gold';let v=c.copyVal!=null?c.copyVal:c.type==='lead'?1:c.type==='wild'?0:(S.val+S.chain*ph.streak)*(gold?5:1)+(c.type==='chomp'?chompBites(c):0);ph.streak++;if(S.chain&&ph.streak>1)statHit('chain');c.val=v;c.final=true;
     ph.tot+=v;ph.heads++;barJ.punch(2);c.hl=1;payout(c.tx,c.ty,v,gold?k+3:k);
     sfx.heads(ph.heads-1);if(gold)sfx.gold();
     if(J){if(c.type==='wild'||v===0)world.popText(c.type==='mirror'?'COPY':'WILD',c.tx,c.ty-c.r*.9,{size:Math.max(16,Math.min(30,c.r*.55)),ci:4,life:.7});else world.popText('+'+fmt(v),c.tx,c.ty-c.r*.9,{size:Math.max(18,Math.min(gold?48:40,c.r*(gold?.95:.75))),ci:i8(),layers:gold?2:1});world.shake(gold?.12:.035)}
@@ -1170,13 +1177,13 @@ function runFx(c){
     else{sfx.miss(true);fxPop(c,nb.length<2?'needs company':off===1?'CROWN: 1 OFF':'crown missed',{size:18,ci:1})}
   }
 }
-// Chomp coins that landed heads eat the tails next to them once scoring is done: each bite is +1 to every Chomp coin's pay, for good
+// Chomp coins that landed heads eat the tails next to them once scoring is done: each bite is +1 to that coin's own pay, for good
 function chompStep(){const ch=coins.filter(c=>c.type==='chomp'&&c.final&&c.res==='h');if(!ch.length)return false;
   const taken=new Set();let t=T+.25,any=false;
   ch.forEach(c=>{const food=nbrs(c).filter(o=>o.final&&o.res!=='h'&&!o.eaten&&!taken.has(o));if(!food.length)return;any=true;food.forEach(o=>taken.add(o));
     at(t,()=>{c.hl=1;c.j.punch(16).wobble(.5);sfx.fx(1);fxPop(c,'CHOMP!',{ci:4,layers:2});world.shake(.15);
       food.forEach((o,k)=>at(T+.1+k*.14,()=>{o.eaten=true;o.hl=1;o.j.moveTo(c.tx,c.ty);o.j.hide();
-        at(T+.16,()=>{S.chomp++;c.j.punch(12).squash(.3);sfx.heads(k+2);hudJ.punch(3);
+        at(T+.16,()=>{if(c.ck>=0)S.chompV[c.ck]=(S.chompV[c.ck]||0)+1;c.j.punch(12).squash(.3);sfx.heads(k+2);hudJ.punch(3);
           if(J)world.popText('+1',c.tx+c.r*.9,c.ty-c.r*.6,{size:Math.max(16,Math.min(30,c.r*.6)),ci:i8(),life:.7})})}))});
     t+=.4+food.length*.14});
   if(!any)return false;at(t+.3,endPress);return true}
@@ -1385,7 +1392,7 @@ function pick(p,swapIdx){
   hudJ.pop();barJ.punch(12).shove(300);
   // pop-ups sit above the coin-op box, which is back in the middle of the board by now
   const mid=(coinTop+playBot)/2;
-  if(p.coin){S.pouch.push(p.coin);bag=[];pouchBump()}
+  if(p.coin){S.pouch.push(p.coin);syncChomp();bag=[];pouchBump()}
   else if(p.die){
     if(swapIdx!==undefined){const d=line[swapIdx];
       if(d.charm){world.items.delete(d.j);line[swapIdx]=makeDie(true,p.die,p.fxd||'')}else{d.p=newPerks();d.fx=p.fxd||'';d.sides=p.die;d.face=p.die;d.j.pop();d.hl=1}
@@ -1591,7 +1598,7 @@ function drawDie(d){
   drawBadges(d,t);
   if(!d.rolling&&d.sides!==6){ctx.font='11px "Archivo Black", sans-serif';ctx.textAlign='center';ctx.fillStyle=th.hint;ctx.fillText('d'+d.sides,d.hx,d.hy+s*.86+4+(d.fx||d.p.reb||d.p.boom||d.p.min>1||d.p.six?Math.max(8,s*.21)+2:0))}
 }
-function glyph(g,type,r,dir){
+function glyph(g,type,r,dir,coin){
   g.fillStyle='#0d0a18';g.strokeStyle='#0d0a18';g.textAlign='center';g.textBaseline='middle';
   const txt=(t,k)=>{g.font=`${Math.round(r*k)}px "Archivo Black", Impact, sans-serif`;g.fillText(t,0,r*.05)};
   if(!type||type==='plain'){const t=fmt(S.val);txt(t,t.length>2?.55:.85)}
@@ -1604,7 +1611,7 @@ function glyph(g,type,r,dir){
     // an arrow pointing at the coin it copies, with the mirror's bar behind it
     g.beginPath();g.moveTo(r*.6,0);g.lineTo(r*.12,-r*.36);g.lineTo(r*.12,r*.36);g.closePath();g.fill();g.fillRect(-r*.2,-r*.11,r*.36,r*.22);
     g.fillRect(-r*.5,-r*.42,r*.16,r*.84);g.restore()}
-  else if(type==='chomp'){const t=fmt(S.val+S.chomp);
+  else if(type==='chomp'){const t=fmt(S.val+chompBites(coin));
     // a wide-open mouth with a row of white teeth, its value underneath
     g.beginPath();g.moveTo(-r*.56,-r*.5);g.lineTo(r*.56,-r*.5);g.quadraticCurveTo(r*.5,-r*.06,0,-r*.06);g.quadraticCurveTo(-r*.5,-r*.06,-r*.56,-r*.5);g.closePath();g.fill();
     g.fillStyle='#ffffff';g.beginPath();for(let i=0;i<4;i++){const x=-r*.48+i*r*.24;g.moveTo(x,-r*.5);g.lineTo(x+r*.24,-r*.5);g.lineTo(x+r*.12,-r*.3)}g.fill();g.fillStyle='#0d0a18';
@@ -1640,8 +1647,8 @@ function drawCoin(c){
   if(c.look){ctx.save();ctx.setLineDash([r*.16,r*.12]);ctx.lineWidth=Math.max(2,r*.08);ctx.strokeStyle=COINS.mirror.col;ctx.beginPath();ctx.ellipse(0,0,ew*.92,r*.92,0,0,7);ctx.stroke();ctx.restore()}
   if(w>.35&&!dim&&!blank){ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(-r*.3*w,-r*.54,r*.25*w,r*.11,-.45,0,7);ctx.fill()}
   if(w>.25){ctx.save();ctx.scale(w,1);ctx.fillStyle='#0d0a18';ctx.textAlign='center';ctx.textBaseline='middle';
-    if(blank){if(spec){const a_=typ==='mirror'?1:.55;ctx.globalAlpha*=a_;glyph(ctx,typ,r*.8,c.mdir);ctx.globalAlpha/=a_}else{ctx.font=`${Math.round(r*.8)}px "Archivo Black", Impact, sans-serif`;ctx.fillText('?',0,r*.05)}}
-    else if(Hd)glyph(ctx,typ,r,c.mdir);
+    if(blank){if(spec){const a_=typ==='mirror'?1:.55;ctx.globalAlpha*=a_;glyph(ctx,typ,r*.8,c.mdir,c);ctx.globalAlpha/=a_}else{ctx.font=`${Math.round(r*.8)}px "Archivo Black", Impact, sans-serif`;ctx.fillText('?',0,r*.05)}}
+    else if(Hd)glyph(ctx,typ,r,c.mdir,c);
     else{ctx.lineWidth=Math.max(2,r*.1);ctx.beginPath();ctx.moveTo(-r*.22,-r*.22);ctx.lineTo(r*.22,r*.22);ctx.moveTo(r*.22,-r*.22);ctx.lineTo(-r*.22,r*.22);ctx.stroke()}
     ctx.restore()}
   ctx.restore();
@@ -2160,7 +2167,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261129193021';let updShown=false,updDismissed='';
+const BUILD='20261129193906';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2221,7 +2228,7 @@ if(crtPref!=='0')setCrt(true);
 applySkin();
 let resetArm=-1e9;
 $('#tReset').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-resetArm>2500){resetArm=performance.now();b.textContent='Tap again to reset';return}
-  b.textContent='Reset save';resetArm=0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.parts=[];S.fx=[];S.dp=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
+  b.textContent='Reset save';resetArm=0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.parts=[];S.fx=[];S.dp=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
   lvlOpen=false;lvDelay=-1;lvlEl.classList.remove('open');over=false;overDelay=-1;$('#over').classList.remove('open');
   S.charms=[];S.lineup=[];clearLine();clearCoins();addDie(true,6);events=[];setBusy(false);save();layout()});
 addEventListener('resize',()=>layout());
