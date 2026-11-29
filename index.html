@@ -2160,7 +2160,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261129192519';let updShown=false,updDismissed='';
+const BUILD='20261129193021';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2215,7 +2215,9 @@ tog($('#tSound'),sound);
 function applySkin(){syncEra(true);document.documentElement.dataset.skin=skin;$('#tSkin').setAttribute('aria-pressed',skin==='light'?'true':'false');try{localStorage.setItem('oddsEngine.skin',skin)}catch(e){}}
 $('#tSkin').addEventListener('click',()=>{skin=skin==='dark'?'light':'dark';applySkin()});
 $('#tCrt').addEventListener('click',()=>setCrt(!crtOn));
-try{if(localStorage.getItem('oddsEngine.crt')==='1')setCrt(true)}catch(e){}
+// CRT is on by default; only an explicit 'off' from Options turns it off
+let crtPref=null;try{crtPref=localStorage.getItem('oddsEngine.crt')}catch(e){}
+if(crtPref!=='0')setCrt(true);
 applySkin();
 let resetArm=-1e9;
 $('#tReset').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-resetArm>2500){resetArm=performance.now();b.textContent='Tap again to reset';return}

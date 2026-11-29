@@ -27,7 +27,7 @@ A juicy, neo-brutalist chance machine for the browser. One play sets the whole m
 
 - **Text:** every description is kept as short as possible ("Die on its left rolls 5+: play ×2"), because playtesters don't read.
 
-- **CRT mode (Options):** a WebGL pass over the board adds bloom on bright things and a hair of colour fringing toward the edges; a CSS overlay over the whole screen adds scanlines, a faint RGB mask, a vignette and a slow flicker (off with reduced motion). Off by default, remembered per device.
+- **CRT mode (Options):** a WebGL pass over the board adds bloom on bright things and a hair of colour fringing toward the edges; a CSS overlay over the whole screen adds scanlines, a faint RGB mask, a vignette and a slow flicker (off with reduced motion). On by default; turning it off in Options is remembered per device.
 
 ## Controls
 - Swipe a token up into the coin-op slot, tap the front, or press Space / Enter
