@@ -1528,12 +1528,14 @@ function openDie(i){const d=dice[i];if(!d)return;const q=d.fx?FXD[d.fx]:null,P=d
   dieIcon($('#dieIco'),d.sides,64,d.fx);
   $('#dieTitle').textContent=q?q.name:`d${d.sides} die`;
   $('#dieSub').textContent=`${d.sides}-sided · rolls ${lo}–${d.sides} · slot ${line.indexOf(d)+1} of ${S.slots}`+(d.rolling?'':` · showing ${d.face}`);
+  // the top face is only marked when an upgrade on this die fires on a max roll; the face showing now is in the header
+  const maxUp=!!(P.boom||P.reb||P.six);
   sec('FACES');const F=el('div','faces');
   for(let f=1;f<=d.sides;f++){const c=el('span','face',String(f));if(f<lo)c.classList.add('dead');if(q&&q.faces.includes(f)){c.classList.add('fx');c.style.background=q.acc}
-    if(f===d.sides)c.classList.add('max');if(!d.rolling&&f===d.face)c.classList.add('cur');F.appendChild(c)}
+    if(f===d.sides&&maxUp)c.classList.add('max');F.appendChild(c)}
   B.appendChild(F);
-  const key=[];if(q)key.push('coloured: effect');key.push('red: max');if(lo>1)key.push(`faded: can't roll`);key.push('raised: now');
-  B.appendChild(el('p','note',key.join(' · ').replace(/^./,c=>c.toUpperCase())));
+  const key=[];if(q)key.push('coloured: sets off the effect');if(maxUp)key.push('red: max roll, sets off upgrades');if(lo>1)key.push(`faded: can't roll`);
+  if(key.length)B.appendChild(el('p','note',key.join(' · ').replace(/^./,c=>c.toUpperCase())));
   B.appendChild(el('p','note',`The roll = coins spilled${hasPart('overclock')?' (×2 from Overclock)':''}. Drag to move it.`));
   if(q){sec('EFFECT');row(gb(q.acc,q.glyph,'#ffffff'),`On ${q.faces.join(' or ')}`,q.desc.replace(/^d\d+\. /,''))}
   const mine=P.boom||P.reb||P.min>1||P.six;
@@ -2300,7 +2302,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130061526';let updShown=false,updDismissed='';
+const BUILD='20261130062818';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
