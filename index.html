@@ -239,6 +239,19 @@ html.crt[data-skin=light] #crtFx{background:
 #tutGo{margin-left:auto;font:12px/1 "Archivo Black",sans-serif;letter-spacing:.05em;color:var(--ink)}
 .amb #tutGo{animation:bob 1.4s ease-in-out infinite}
 #tutGo[hidden],#tutSkip[hidden]{display:none}
+/* game over sits on the coin-op front: the panel covers the cabinet down to the coin cup, which holds one token.
+   Swipe it up (scroll on desktop, or tap) into the slot on PLAY AGAIN, the same motion as every play, and a new run starts */
+#over{inset:auto;left:0;top:0;width:0;height:0;padding:0;background:none;place-items:stretch;overflow:visible}
+#over #ovBox{max-width:none;width:100%;height:100%;box-sizing:border-box;padding:calc(var(--u,1)*14px) calc(var(--u,1)*12px);align-content:center;gap:calc(var(--u,1)*11px);overflow:auto;border:5px solid var(--line);border-radius:14px;background:var(--surf);box-shadow:0 8px 0 var(--line);animation:ovIn .5s .25s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes ovIn{from{transform:translateY(-36px) scale(.9);opacity:0}}
+#over #ovBox h2{font-size:calc(var(--u,1)*48px)}
+#over .sub{color:var(--ink);font-size:calc(var(--u,1)*15px)}
+#over .stats{gap:calc(var(--u,1)*8px)}#over .stat{padding:calc(var(--u,1)*10px) 4px}#over .stat span{font-size:calc(var(--u,1)*12px)}
+#again{display:flex;align-items:center;gap:calc(var(--u,1)*14px);min-height:0;padding:calc(var(--u,1)*8px) calc(var(--u,1)*24px) calc(var(--u,1)*8px) calc(var(--u,1)*10px);font-size:calc(var(--u,1)*26px)}
+#againSlit{width:calc(var(--u,1)*34px);height:calc(var(--u,1)*48px);border:4px solid var(--line);border-radius:9px;background:#f7f0e1;box-shadow:inset 0 -4px 0 #d9d0bd,0 0 calc(var(--sp,0)*30px) calc(var(--sp,0)*7px) var(--stripe,#ff0d7e);display:grid;place-items:center;flex:none;scale:calc(1 + var(--sp,0)*.15);transition:scale .08s,box-shadow .08s}
+#againSlit::before{content:'';width:24%;height:66%;border-radius:4px;background:#0a0812}
+#againSlit.flash{animation:slotFlash .38s cubic-bezier(.2,1.6,.4,1)}
+#go.over #goHint{display:block}
 </style>
 </head>
 <body>
@@ -310,7 +323,7 @@ html.crt[data-skin=light] #crtFx{background:
       <div class="stat slab"><b id="stBest">0</b><span>Best play</span></div>
       <div class="stat slab"><b id="stRecord">1</b><span>Best level ever</span></div>
     </div>
-    <button id="again" class="slab bright">NEW RUN</button>
+    <button id="again" class="slab bright"><span id="againSlit" aria-hidden="true"></span>PLAY AGAIN</button>
   </div>
 </div>
 <script>
@@ -714,9 +727,9 @@ function updateGoLabel(){const l=S.left,c=calibrating();
   $('#goLeft').textContent=c?'FREE':l===1?'LAST TOKEN':`${l} LEFT`;go.classList.toggle('last',!c&&l===1);go.classList.toggle('cal',c);renderStack()}
 // play tokens: a stack beside the coin-op box, one token per play left; refunded ones are blue, the last one red. Level 1 is a bottomless stack
 let stackShown=-1,stackKey='',tokFlying=0;
-function renderStack(){const box=$('#goStack'),c=calibrating(),n=c?2:S.left,key=n+'|'+c+'|'+[...freePips].join(',');if(key===stackKey)return;
+function renderStack(){const box=$('#goStack'),c=!over&&calibrating(),n=over?1:c?2:S.left,key=n+'|'+c+'|'+over+'|'+[...freePips].join(',');if(key===stackKey)return;
   const prev=stackShown;stackKey=key;box.innerHTML='<span id="goTray"></span>';
-  const step=.3,base=.5;for(let i=0;i<n;i++){const t=document.createElement('span');t.className='tok'+(!c&&freePips.has(i)?' free':'')+(!c&&n===1?' lastT':'');
+  const step=.3,base=.5;for(let i=0;i<n;i++){const t=document.createElement('span');t.className='tok'+(!over&&!c&&freePips.has(i)?' free':'')+(!over&&!c&&n===1?' lastT':'');
     t.style.bottom=`calc(var(--tw)*${(base+i*step).toFixed(2)})`;t.style.zIndex=i+1;
     // new tokens drop into the tray (a refill staggers them in once the box is back)
     if(prev>=0&&i>=prev&&!c){t.classList.add('in');t.style.animationDelay=(n-prev>1?.25+(i-prev)*.09:0)+'s'}box.appendChild(t)}
@@ -728,8 +741,13 @@ function placeGo(){const bz=9,x=trayX+bz+5,y=Math.max(coinTop-12,line.length?Mat
   Object.assign(goWrap.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   const u=Math.max(.55,Math.min(1.2,h/600,w/330));go.style.setProperty('--u',u.toFixed(3));go.style.setProperty('--su',Math.max(u,Math.min(1.15,w/560)).toFixed(3));
   if(Math.abs(w-stkW)>8||Math.abs(h-stkH)>8){stkW=w;stkH=h;requestAnimationFrame(dealStickers)}
+  placeOver(x,y,w,h,u);
   // how far the hint's ghost token rises: from the cup up to the slot
   requestAnimationFrame(()=>{const sl=$('#goSlit').getBoundingClientRect(),tr=$('#goStack').getBoundingClientRect();go.style.setProperty('--hy',Math.max(60,(tr.bottom-u*TOKU*1.95)-(sl.top+sl.height*.4))+'px')})}
+// game over: the panel covers the front from the top down to the coin cup (its token stays free to swipe)
+function placeOver(x,y,w,h,u){const ov=$('#over'),cup=u*TOKU*2.6,m=8;
+  Object.assign(ov.style,{left:(x+m)+'px',top:(y+m)+'px',width:(w-m*2)+'px',height:Math.max(160,h-cup-m)+'px'});ov.style.setProperty('--u',Math.max(.7,u).toFixed(3));
+  if(over)requestAnimationFrame(()=>{const sl=$('#againSlit').getBoundingClientRect(),tr=$('#goStack').getBoundingClientRect();go.style.setProperty('--hy',Math.max(60,(tr.bottom-u*TOKU*1.95)-(sl.top+sl.height*.4))+'px')})}
 // the sticker set: every sticker hints at the one action (flick a token up into the slot, push to play) without spelling it out.
 // Drawn in the era's colours (--s1..--s3 accents, --tag) so every era has its own look; outlines, white die-cut edges, hard shadow
 const rpick=a=>a[Math.floor(Math.random()*a.length)],U=n=>`calc(var(--su,var(--u))*${n*1.2}px)`,ACC=()=>rpick(['var(--s1)','var(--s2)','var(--s3)','var(--tag)']);
@@ -804,10 +822,11 @@ function flyTok(x0,y0,x1,y1,cls,dur,done,arc=60){const t=document.createElement(
   an.onfinish=()=>{t.remove();done&&done()}}
 // tapping the box or the stack: the top token goes into the slot, then the machine runs
 let inserting=false;
-const canPress=()=>!goHidden&&!inserting&&!isPaused()&&!lvlOpen&&lvDelay<0&&!busy&&score.value<need()&&(calibrating()||S.left>0);
+const canPress=()=>!goHidden&&!inserting&&!isPaused()&&(over?overDelay<0:!lvlOpen&&lvDelay<0&&!busy&&score.value<need()&&(calibrating()||S.left>0));
 const tokCls=t=>t.classList.contains('free')?'free':t.classList.contains('lastT')?'lastT':'';
 const topTok=()=>{const a=$('#goStack').querySelectorAll('.tok');return a[a.length-1]};
-const slitPt=()=>{const r=$('#goSlit').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*.35}};
+const slitEl=()=>over?$('#againSlit'):$('#goSlit');
+const slitPt=()=>{const r=slitEl().getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*.35}};
 // the token is in: punch the box (harder for a harder flick), then the machine runs
 // a burst of sparks and little coins out of the slot
 function slotBurst(x,y,power){const n=Math.round(8+power*6),cols=['#ffd400','#ffc300','#f7f0e1',getComputedStyle(document.documentElement).getPropertyValue('--stripe')||'#ff0d7e'];
@@ -819,7 +838,7 @@ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function tokIn(power=1){sfx.press();go.classList.remove('hit');void go.offsetWidth;go.classList.add('hit');
   // the clunk: a low thud, a rattle down the chute and a bright chime that rises with how hard it went in
   tone(170,.1,'square',.09,55);noise(.07,.16,900);setTimeout(()=>tone(700+power*160,.12,'triangle',.05,1400+power*200),40);buzz(power>1.6?[14,40,22]:14);
-  if(J){const sl=$('#goSlit');sl.classList.remove('flash');void sl.offsetWidth;sl.classList.add('flash');const sp=slitPt();slotBurst(sp.x,sp.y,power);bgKick(sp.x,sp.y,.35+.25*power,0,power>1.8);
+  if(J){const sl=slitEl();sl.classList.remove('flash');void sl.offsetWidth;sl.classList.add('flash');const sp=slitPt();slotBurst(sp.x,sp.y,power);bgKick(sp.x,sp.y,.35+.25*power,0,power>1.8);
     world.shake(Math.min(.4,.06+.1*power));if(power>1.9)world.popText('NICE FLICK!',W/2,coinTop+40,{size:Math.min(30,W/13),layers:2,kick:6,life:.8,ci:3})}
   setTimeout(()=>{inserting=false;if(calibrating())stackKey='';press()},60)}
 function tryPlay(){if(!canPress())return;audio();inserting=true;go.classList.add('down');noteHint('tap');
@@ -833,7 +852,7 @@ function swipeStart(e){if(!canPress())return false;const top=topTok();if(!top||!
   const r=top.getBoundingClientRect(),f=document.createElement('span');f.className='tok tokFly '+tokCls(top);const tw=r.width;
   f.style.cssText=`--tw:${tw}px;left:${r.left}px;top:${r.top}px`;
   const sp=slitPt();sw={id:e.pointerId,x0:e.clientX,y0:e.clientY,top,f,cx:r.left+r.width/2,cy:r.top+r.height/2,dx:0,dy:0,moved:false,pts:[{y:e.clientY,t:e.timeStamp}],dist:Math.max(40,r.top+r.height/2-sp.y),sx:sp.x,step:0,lt:0};return sw}
-const setSp=p=>{go.style.setProperty('--sp',p.toFixed(3));go.querySelectorAll('#goArrow i').forEach((c,i)=>c.classList.toggle('on',p>(i+1)/4))};
+const setSp=p=>{go.style.setProperty('--sp',p.toFixed(3));$('#over').style.setProperty('--sp',p.toFixed(3));go.querySelectorAll('#goArrow i').forEach((c,i)=>c.classList.toggle('on',p>(i+1)/4))};
 // draw a lifted token at the drag offset (o.dx, o.dy): trail, glowing slot, lit chevrons, ratchet clicks, magnet pull near the top
 function liftDraw(o,now){const up=Math.min(0,o.dy),dn=Math.max(0,o.dy)*.25,p=Math.max(0,Math.min(1,-up/o.dist));
   // near the slot the token is pulled in: it slides toward the slot's centre and turns edge-on
@@ -921,19 +940,20 @@ function setBusy(v){busy=v;refreshGo();if(!v&&updPending){updPending=false;setTi
 let goHidden=false,over=false,overDelay=-1;
 // shrink single-line text until it fits its box (big numbers on small phones)
 function fitText(el,max,min=12){el.style.fontSize=max+'px';let f=max;while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
-function fitAll(){document.querySelectorAll('#over .stat b').forEach(e=>fitText(e,30,14));document.querySelectorAll('.card b,.prow b').forEach(e=>{e.classList.add('fit');fitText(e,parseFloat(getComputedStyle(e).fontSize)>19?19:19,12)})}
+function fitAll(){document.querySelectorAll('#over .stat b').forEach(e=>fitText(e,Math.round(30*Math.min(1,parseFloat($('#over').style.getPropertyValue('--u'))||1)),14));document.querySelectorAll('.card b,.prow b').forEach(e=>{e.classList.add('fit');fitText(e,parseFloat(getComputedStyle(e).fontSize)>19?19:19,12)})}
 addEventListener('resize',()=>{if(over||lvlOpen){fitAll();shapeCards()}});
 function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}$('#stLv').textContent=S.lv;$('#stBest').textContent='+'+fmt(S.best);$('#stRecord').textContent=bestLv;
   const short=need()-score.value;$('#ovTitle').textContent=short<=Math.max(2,need()*.2)?'SO CLOSE!':'OUT OF PLAYS';
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
   if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(dice.length)addLine(`Your machine: ${line.map(o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides).concat(S.parts.map(id=>PARTS[id].name)).join(' · ')}`);
-  $('#over').classList.add('open');fitAll();setTimeout(()=>$('#again').focus(),50)}
-function newRun(){$('#over').classList.remove('open');over=false;overDelay=-1;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
+  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
+function newRun(){const was=over;$('#over').classList.remove('open');over=false;overDelay=-1;go.classList.remove('over');if(was)goHold=J?.55:0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
   clearLine();clearCoins();addDie(true,6);events=[];busy=false;save();layout();sfx.buy()}
 let goHold=0;
-function refreshGo(){const h=goHold>0||menuOpen||busy||lvlOpen||lvDelay>=0||over||overDelay>=0||(!calibrating()&&S.left<=0);if(h===goHidden)return;goHidden=h;go.classList.toggle('wait',h);if(!h)requestAnimationFrame(dealStickers);
+function refreshGo(){const h=goHold>0||menuOpen||busy||lvlOpen||lvDelay>=0||overDelay>=0||(!over&&!calibrating()&&S.left<=0);if(h===goHidden)return;goHidden=h;go.classList.toggle('wait',h);if(!h)requestAnimationFrame(dealStickers);
   if(!h){go.classList.remove('ready');void go.offsetWidth;go.classList.add('ready');sfx.ready()}else go.classList.remove('down')}
 function press(){
+  if(over){if(!isPaused()){audio();newRun()}return}
   if(isPaused()||lvlOpen||lvDelay>=0||busy)return;
   audio();
   if(score.value>=need()||(!calibrating()&&S.left<=0))return;
@@ -1483,7 +1503,8 @@ function coinIcon(c,type,size,minus){const g=c.getContext('2d');c.width=c.height
 function dieIcon(c,n,size,fx){const g=c.getContext('2d');c.width=c.height=size*2;g.scale(2,2);g.translate(size/2,size/2);g.lineWidth=3;g.strokeStyle=th.line;g.lineJoin='round';
   const R=size*.36,P=diePts(n,R),col=fx?FXD[fx].col:DIECOL[n];g.translate(0,-R*.1);chunkBase(g,P,R*.22,col,3);ptsPath(g,P);g.fillStyle=col;g.fill();g.lineWidth=3;g.stroke();
   g.fillStyle=fx?FXD[fx].acc:'#0d0a18';g.font=`${Math.round(size*.26)}px "Archivo Black", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(fx?FXD[fx].glyph:n===6?'6':String(n),0,n===4?size*.07:2)}
-$('#again').addEventListener('click',newRun);
+// PLAY AGAIN: the cup's token arcs into its slot first, like a tap on the coin-op
+$('#again').addEventListener('click',()=>{if(canPress())tryPlay();else if(over&&!inserting){audio();newRun()}});
 const pouchBtn=$('#pouchBtn'),pouchDlg=$('#pouchDlg');
 function pouchLabel(){return S.pouch.length?(innerWidth<420?`Pouch · ${S.pouch.length}`:`Pouch · ${S.pouch.length} special`):'Pouch'}
 function pouchBump(){pouchBtn.textContent=pouchLabel();pouchBtn.classList.remove('bump');void pouchBtn.offsetWidth;pouchBtn.classList.add('bump')}
@@ -2279,7 +2300,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130060647';let updShown=false,updDismissed='';
+const BUILD='20261130061526';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2314,7 +2335,7 @@ addEventListener('keydown',e=>{
   if(dieDlg.classList.contains('open')){if(e.code==='Escape')closeDie();return}
   if(pouchDlg.classList.contains('open')){if(e.code==='Escape'||e.code==='KeyP')pouchDlg.classList.remove('open');return}
   if(e.code==='KeyP'&&!lvlOpen&&!over){openPouch();return}
-  if(over){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();newRun()}return}
+  if(over){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)tryPlay()}return}
   if(lvlOpen){const i={Digit1:0,Digit2:1,Digit3:2}[e.code];if(i!==undefined&&offersNow[i])pick(offersNow[i]);if(e.code==='KeyR')rerollBtn.click();return}
   if(e.code==='Space'||e.code==='Enter'){const ae=document.activeElement;if(ae&&ae!==go&&ae.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat)tryPlay()}});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')release()});
