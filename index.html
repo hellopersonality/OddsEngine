@@ -554,9 +554,9 @@ const COINS={
   crown:{name:'Crown coin',col:'#ff0d7e',desc:'Heads, and 2+ coins next to it all heads: pays 10×'},
   mirror:{name:'Mirror coin',col:'#b2a2ff',desc:'Copies the coin its arrow points at'},
   chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>{const b=S.chompV.filter(v=>v>0);return`Heads: eats tails next to it. Each bite: +1 to that coin, for good${b.length?` (yours: ${b.map(v=>'+'+fmt(v)).join(', ')})`:''}`}},
-  domino:{name:'Domino coin',col:'#f7f0e1',desc:'Heads: knocks down its column. Tails below flip again until one stays tails'},
-  snow:{name:'Snowball coin',col:'#bfe9ff',desc:()=>`Heads: +${fmt(S.val)} for every heads before it this play`},
-  cracked:{name:'Cracked coin',col:'#e3b778',desc:()=>{const v=S.crackV.length?` (cracks: ${S.crackV.map(n=>n+'/3').join(', ')})`:'';return`Heads pays 10×. Every tails cracks it. 3 cracks: it breaks${v}`}}};
+  domino:{name:'Domino coin',col:'#f7f0e1',desc:'Heads: tails below it flip again'},
+  snow:{name:'Snowball coin',col:'#bfe9ff',desc:()=>`Heads: +${fmt(S.val)} per heads before it`},
+  cracked:{name:'Cracked coin',col:'#e3b778',desc:()=>{const v=S.crackV.length?` (cracks: ${S.crackV.map(n=>n+'/3').join(', ')})`:'';return`Heads pays 10×. 3 tails and it breaks${v}`}}};
 // coin descriptions can be live (Chomp shows how much it has eaten)
 const cdesc=t=>{const d=COINS[t].desc;return typeof d==='function'?d():d};
 // mirrors copy first (their targets must be settled), then magnets pull, then embers, then crowns
@@ -578,7 +578,7 @@ const FXD={
   wild:{name:'Wild die',sides:4,faces:[3,4],col:'#acf7d3',acc:'#009e5b',r:1,glyph:'W',tag:'WILD',desc:'d4. Roll 3–4: a tails turns wild'},
   midas:{name:'Midas die',sides:10,faces:[9,10],col:'#ffc984',acc:'#c25a00',r:1,glyph:'×5',tag:'MIDAS',desc:'d10. Roll 9–10: a tails turns golden'},
   gamble:{name:'Gamble die',sides:12,faces:[1,12],col:'#ffabcc',acc:'#c40046',r:1,glyph:'±',tag:'GAMBLE',desc:'d12. Roll 12: play ×2. Roll 1: play ×½'},
-  jackpot:{name:'Jackpot die',sides:10,faces:[10],col:'#d4c4ff',acc:'#5a2fd1',r:2,glyph:'★',tag:'JACKPOT',desc:'d10. Roll 10: every tails turns heads'}};
+  jackpot:{name:'Jackpot die',sides:10,faces:[10],col:'#d4c4ff',acc:'#5a2fd1',r:2,glyph:'★',tag:'JACKPOT',desc:'d10. Roll 10: all tails turn heads'}};
 // ---- charms: items that take a lineup slot. After a play settles they fire left to right on the play's total ----
 // roll: a trigger on the nearest die to the charm's left (other charms in between are skipped); cond: the badge under the charm
 const CH={
@@ -596,8 +596,8 @@ const CH={
   thermo:{name:'Thermometer',r:2,col:'#ff6b5a',g:c=>'×'+thermoM(c),cond:'≥5',desc:c=>`Die on its left rolls 5+: +0.2× for good. Now ×${c?thermoM(c):1}`},
   hour:{name:'Hourglass',r:1,col:'#ffd98a',g:'×4',cond:'LAST',ok:()=>!calibrating(),desc:()=>'Last play of the level: play ×4'},
   snake:{name:'Snake Eyes',r:2,col:'#7ee08a',g:'×10',cond:'1·1',desc:()=>'Two dice roll 1: play ×10'},
-  lens:{name:'Magnifying Glass',r:1,col:'#9ae7ff',g:'×5',cond:'BEST',desc:()=>'Your best coin this play pays ×5'},
-  combo:{name:'Combo Meter',r:1,col:'#ffd400',g:()=>busy&&ph.lineN?'×'+comboM():'+½×',cond:'LINES',desc:()=>'Each line paid this play: +0.5× play'},
+  lens:{name:'Magnifying Glass',r:1,col:'#9ae7ff',g:'×5',cond:'BEST',desc:()=>'Best coin pays ×5'},
+  combo:{name:'Combo Meter',r:1,col:'#ffd400',g:()=>busy&&ph.lineN?'×'+comboM():'+½×',cond:'LINES',desc:()=>'Each line paid: +0.5× play'},
   piggy:{name:'Piggy Bank',r:1,col:'#ff9ecb',g:c=>piggyV(c)?'+'+fmt(piggyV(c)):'',desc:c=>`Saves +${fmt(S.val)} per heads. Pays all its savings every play${c&&c.v?` (now +${fmt(piggyV(c))})`:''}`}};
 const piggyV=c=>(c?c.v||0:0)*S.val;
 const comboM=()=>1+.5*((busy&&ph.lineN)||0);
@@ -2392,7 +2392,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130185849';let updShown=false,updDismissed='';
+const BUILD='20261130190651';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
