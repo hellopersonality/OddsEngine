@@ -76,6 +76,16 @@ button{font:inherit;color:var(--ink)}
 @keyframes chev{0%,60%,100%{opacity:.5}25%{opacity:1;filter:drop-shadow(1px 1px 0 var(--cabHi,#aea3f8)) drop-shadow(0 0 6px var(--cabHi,#aea3f8))}}
 /* stickers on the cabinet: dealt at random into the open spaces each time the front comes up, coloured by the era */
 #goStk{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:11px}
+/* big cabinet: a framed glass window over the lineup; the machine's face starts below it (--wb) and runs off the bottom of the screen */
+#goWin{display:none;position:absolute;pointer-events:none;border:6px solid var(--line);border-radius:20px;box-shadow:inset 0 0 0 4px var(--cabLo,#3a27c4),0 5px 0 var(--cabHi,#7f6cf5);z-index:1}
+#go.big #goWin{display:block}
+#go.big{padding-top:calc(var(--wb) + var(--u)*14px);border-bottom:0;border-radius:22px 22px 0 0}
+#go.big #goLip{display:none}
+#go.big #goStripe{top:calc(var(--wb) + var(--u)*62px)}
+#go.big .riv.c,#go.big .riv.d{display:none}
+#go.big .riv.a,#go.big .riv.b{top:calc(var(--wb) + 10px)}
+#go.big #goArrow{margin-bottom:calc(var(--tw)*2.6 + 40px)}
+#go.big #goStack{bottom:40px}
 .stk{position:absolute;filter:drop-shadow(0 calc(var(--u)*4px) 0 var(--line))}
 .stk svg{display:block}
 .stk .pl{padding:3px;background:#fff;border:3px solid var(--line);border-radius:12px}
@@ -309,7 +319,7 @@ html.crt[data-skin=light] #crtFx{background:
   <div id="instBody" style="display:grid;gap:12px"></div>
   <button id="instLater" class="slab mbtn sec" style="min-height:48px;font-size:17px">Not now</button>
 </div></div>
-<div id="ui"></div><div id="goWrap"><button id="go" aria-label="Play"><span id="goStripe"></span><span id="goStk" aria-hidden="true"></span><span id="goLip"></span><span class="riv a"></span><span class="riv b"></span><span class="riv c"></span><span class="riv d"></span><span id="goEng">INSERT TOKEN</span><span id="goSlit"></span><span id="goLbl">PLAY</span><span id="goLeft"></span><span id="goArrow" aria-hidden="true"><i></i><i></i><i></i></span><span id="goStack" aria-hidden="true"></span><span id="goHint" aria-hidden="true"><i></i><b>SWIPE OR TAP ↑</b></span></button></div>
+<div id="ui"></div><div id="goWrap"><button id="go" aria-label="Play"><span id="goWin" aria-hidden="true"></span><span id="goStripe"></span><span id="goStk" aria-hidden="true"></span><span id="goLip"></span><span class="riv a"></span><span class="riv b"></span><span class="riv c"></span><span class="riv d"></span><span id="goEng">INSERT TOKEN</span><span id="goSlit"></span><span id="goLbl">PLAY</span><span id="goLeft"></span><span id="goArrow" aria-hidden="true"><i></i><i></i><i></i></span><span id="goStack" aria-hidden="true"></span><span id="goHint" aria-hidden="true"><i></i><b>SWIPE OR TAP ↑</b></span></button></div>
 <div id="lvl" role="dialog" aria-modal="true" aria-labelledby="lvTitle">
   <div id="lvBox">
     <h2 id="lvTitle">LEVEL 2</h2>
@@ -743,10 +753,22 @@ function renderStack(){const box=$('#goStack'),c=!over&&calibrating(),n=over?1:c
   stackShown=c?-1:n}
 // the front covers the board: everything in the tray below the lineup
 const goWrap=$('#goWrap');let stkW=0,stkH=0;
-function placeGo(){const bz=9,x=trayX+bz+5,y=Math.max(coinTop-12,line.length?Math.round(Math.max(...line.map(o=>o.hy+o.size*(!o.charm&&o.sides!==6?1.42:1.12)))+4):0),w=trayW-bz*2-10,h=Math.max(120,playBot-bz-5-y);
+// BIG CABINET (prototype): the front is a full-height vending machine with a window cut out over the lineup,
+// so the machine frames the whole board; everything on it sits below the window
+const BIGCAB=true;
+function placeGo(){const bz=9,ly=Math.max(coinTop-12,line.length?Math.round(Math.max(...line.map(o=>o.hy+o.size*(!o.charm&&o.sides!==6?1.42:1.12)))+4):0);
+  let x=trayX+bz+5,y=ly,w=trayW-bz*2-10,h=Math.max(120,playBot-bz-5-y),top=0;
+  if(BIGCAB){const cw=Math.min(W-12,trayW+40);x=Math.round(W/2-cw/2);w=cw;y=Math.round(playTop-14);h=H+40-y;
+    // the window: the tray's lineup strip, in the cabinet's own coordinates
+    const wx=trayX+bz+2-x,wy=playTop+bz+2-y,ww=trayW-bz*2-4,wh=ly-6-(playTop+bz+2),r=14,f=n=>n.toFixed(1);
+    const P=`M0 0H${w}V${h}H0Z M${f(wx+r)} ${f(wy)}H${f(wx+ww-r)}Q${f(wx+ww)} ${f(wy)} ${f(wx+ww)} ${f(wy+r)}V${f(wy+wh-r)}Q${f(wx+ww)} ${f(wy+wh)} ${f(wx+ww-r)} ${f(wy+wh)}H${f(wx+r)}Q${f(wx)} ${f(wy+wh)} ${f(wx)} ${f(wy+wh-r)}V${f(wy+r)}Q${f(wx)} ${f(wy)} ${f(wx+r)} ${f(wy)}Z`;
+    go.style.clipPath=`path(evenodd, "${P}")`;
+    Object.assign($('#goWin').style,{left:(wx-6)+'px',top:(wy-6)+'px',width:(ww+12)+'px',height:(wh+12)+'px'});
+    top=wy+wh+10;go.style.setProperty('--wb',top+'px');go.classList.add('big')}
   Object.assign(goWrap.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  const u=Math.max(.55,Math.min(1.2,h/600,w/330));go.style.setProperty('--u',u.toFixed(3));go.style.setProperty('--su',Math.max(u,Math.min(1.15,w/560)).toFixed(3));
+  const hb=h-top-(BIGCAB?40:0),u=Math.max(.55,Math.min(1.2,hb/600,w/330));go.style.setProperty('--u',u.toFixed(3));go.style.setProperty('--su',Math.max(u,Math.min(1.15,w/560)).toFixed(3));
   if(Math.abs(w-stkW)>8||Math.abs(h-stkH)>8){stkW=w;stkH=h;requestAnimationFrame(dealStickers)}
+  if(BIGCAB){placeOver(x,y+top,w,hb,u)}else
   placeOver(x,y,w,h,u);
   // how far the hint's ghost token rises: from the cup up to the slot
   requestAnimationFrame(()=>{const sl=$('#goSlit').getBoundingClientRect(),tr=$('#goStack').getBoundingClientRect();go.style.setProperty('--hy',Math.max(60,(tr.bottom-u*TOKU*1.95)-(sl.top+sl.height*.4))+'px')})}
@@ -802,7 +824,7 @@ const STICKERS=[
 function dealStickers(){const box=$('#goStk');if(!box)return;box.innerHTML='';const g=go.getBoundingClientRect();if(g.width<80||g.height<120)return;
   go.classList.add('measure');
   const rel=r=>({x:r.left-g.left,y:r.top-g.top,w:r.width,h:r.height}),pad=(r,p)=>({x:r.x-p,y:r.y-p,w:r.w+p*2,h:r.h+p*2});
-  const keep=['#goSlit','#goLbl','#goLeft','#goArrow','#goTray','#goCount','#goHint b','#goEng','#goLip'].map(q=>go.querySelector(q)).filter(Boolean).map(e=>pad(rel(e.getBoundingClientRect()),8));
+  const keep=['#goWin','#goSlit','#goLbl','#goLeft','#goArrow','#goTray','#goCount','#goHint b','#goEng','#goLip'].map(q=>go.querySelector(q)).filter(Boolean).map(e=>pad(rel(e.getBoundingClientRect()),8));
   go.querySelectorAll('#goStack .tok').forEach(t=>keep.push(pad(rel(t.getBoundingClientRect()),10)));
   go.classList.remove('measure');
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,placed=[],
