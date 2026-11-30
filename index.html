@@ -104,11 +104,14 @@ button{font:inherit;color:var(--ink)}
 @keyframes tokIn{0%{translate:0 -260%;opacity:0}40%{opacity:1}100%{translate:0 0}}
 .tokFly{position:fixed;z-index:9;pointer-events:none;margin:0}
 #swap{width:100%;display:grid;gap:14px;justify-items:center}#swap[hidden]{display:none}
-#cards[hidden],#reroll[hidden],#skipUp[hidden]{display:none}
+#cards[hidden],#reroll[hidden],#skipUp[hidden]{display:none!important}
+#swapNew{width:100%;max-width:420px;display:grid;gap:6px;justify-items:center}#swapNew .tag{font:13px/1 "Archivo Black",sans-serif;letter-spacing:.08em;color:var(--pal)}#swapNew .prow{width:100%;text-align:left}
 #swapRow{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .sw{display:grid;justify-items:center;gap:4px;padding:10px 12px 8px;cursor:pointer;font-weight:700}
 .sw canvas{position:static;width:56px;height:56px}
 #swapBack{min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
+/* Back to cards: bigger, red, and (when there's room) centred between the slot choices and the bottom of the tray */
+#swap #swapBack{--dp:5px;--rim:#9c0a00;min-height:58px;padding:12px 30px;font-size:20px;background:#ff1100;color:#ffffff;-webkit-text-stroke:1px #0a0812;z-index:1}
 #over .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.5vw,12px);width:100%;max-width:520px}
 #over .stat{padding:12px 6px;text-align:center;overflow:hidden}#over .stat b{display:block;white-space:nowrap;overflow:hidden;font:30px/1.1 "Archivo Black",sans-serif}#over .stat span{display:block;font-size:13px;line-height:1.25;font-weight:700;color:var(--muted);text-wrap:balance}
 #again{min-height:64px;padding:10px 34px;font:28px/1 "Archivo Black",sans-serif;background:var(--yellow);cursor:pointer}
@@ -311,7 +314,7 @@ html.crt[data-skin=light] #crtFx{background:
     <p class="sub">Pick one</p>
     <div id="cards"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="reroll" class="slab">Reroll</button><button id="skipUp" class="slab">Skip</button></div>
-    <div id="swap" hidden><div id="swapRow"></div><button id="swapBack" class="slab">Back to cards</button></div>
+    <div id="swap" hidden><div id="swapNew"></div><div id="swapRow"></div><button id="swapBack" class="slab">Back to cards</button></div>
   </div>
 </div>
 <div id="tut"><div id="tutHole"></div><div id="tutBub" class="slab" role="dialog" aria-live="polite" aria-labelledby="tutH"><span id="tutN">1/9</span><b id="tutH"></b><small id="tutS"></small><div id="tutFoot"><button id="tutSkip" type="button">Skip tutorial</button><span id="tutGo"></span></div></div></div>
@@ -721,7 +724,7 @@ function layout(first){
   coinTop=n?dy+ds*.6+22:playTop+14;placeGo();
   const sl=coinSlots(Math.max(1,coins.length));
   coins.forEach((c,i)=>{const s=sl[i];c.tx=s.x;c.ty=s.y;c.r=s.r;if(!c.hidden)c.j.moveTo(s.x,s.y)});
-  updateGoLabel();
+  updateGoLabel();placeSwapBack();
 }
 function updateGoLabel(){const l=S.left,c=calibrating();
   $('#goLbl').textContent=!c&&l===1?'LAST':'PLAY';
@@ -1455,23 +1458,31 @@ function pick(p,swapIdx){
   if(wasCalib&&!tutOn())setTimeout(()=>{sfx.ping();if(J)world.popText(`${S.budget} PLAYS PER LEVEL FROM NOW ON`,W/2,mid+56,{size:Math.min(26,W/20),layers:2,kick:6,life:2.2,ci:4})},500);
   updateGoLabel();save();
 }
+// the swap view: the picked card on its own, so only it and the slots show (the other choices hide)
+function swapNew(p){const n=$('#swapNew');n.innerHTML='';const t=document.createElement('span');t.className='tag';t.textContent='YOUR PICK';
+  const r=document.createElement('div');r.className='prow slab';const ic=document.createElement('canvas');iconFor(p.id,ic);const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
+  b.textContent=p.name;sm.textContent=p.desc();tx.append(b,sm);r.append(ic,tx,document.createElement('span'));n.append(t,r);lvlEl.scrollTop=0;requestAnimationFrame(fitAll)}
+// Back to cards sits halfway between the slot choices and the tray's bottom edge; with no room there it stays in the flow
+function placeSwapBack(){const b=$('#swapBack');if(!b)return;b.style.position=b.style.left=b.style.top='';if($('#swap').hidden)return;
+  const row=$('#swapRow').getBoundingClientRect(),tb=playBot-9,h=b.offsetHeight,w=b.offsetWidth,gap=tb-row.bottom;
+  if(gap<h+28)return;b.style.position='fixed';b.style.left=Math.round(trayX+trayW/2-w/2)+'px';b.style.top=Math.round(row.bottom+gap/2-h/2)+'px'}
 // slots full: choose which die the new one replaces
 // lineup full: choose what the new die or charm replaces (you always keep at least one die)
 function showSwap(p){
-  cardsEl.hidden=true;rerollBtn.hidden=true;$('#skipUp').hidden=true;$('#swap').hidden=false;$('.sub').textContent=`Lineup full. Swap out what?`;
+  cardsEl.hidden=true;rerollBtn.hidden=true;$('#skipUp').hidden=true;$('#swap').hidden=false;$('.sub').textContent=`Lineup full. Swap out what?`;swapNew(p);
   const row=$('#swapRow');row.innerHTML='';
   line.forEach((d,i)=>{const b=document.createElement('button');b.className='sw slab';const c=document.createElement('canvas');if(d.charm)charmIcon(c,d.id,56);else dieIcon(c,d.sides,56,d.fx);
     const l=document.createElement('span');l.textContent=d.charm?CH[d.id].name:d.fx?FXD[d.fx].name:'d'+d.sides;b.append(c,l);
     if(p.charm&&!d.charm&&dice.length<=1){b.disabled=true;b.style.opacity=.4;l.textContent+=' (last die)'}
     b.addEventListener('click',()=>{sfx.press();confirmSwap(p,i)});row.appendChild(b)});
-  sfx.press();setTimeout(()=>{const f=row.querySelector('.sw');if(f)f.focus({preventScroll:true})},30);
+  sfx.press();setTimeout(()=>{const f=row.querySelector('.sw');if(f)f.focus({preventScroll:true})},30);requestAnimationFrame(placeSwapBack);
 }
 function showPartSwap(p){
-  cardsEl.hidden=true;rerollBtn.hidden=true;$('#skipUp').hidden=true;$('#swap').hidden=false;$('.sub').textContent=`Parts full. Swap out which?`;
+  cardsEl.hidden=true;rerollBtn.hidden=true;$('#skipUp').hidden=true;$('#swap').hidden=false;$('.sub').textContent=`Parts full. Swap out which?`;swapNew(p);
   const row=$('#swapRow');row.innerHTML='';
   S.parts.forEach((id,i)=>{const b=document.createElement('button');b.className='sw slab';const c=document.createElement('canvas');partIcon(c,id,56);
     const l=document.createElement('span');l.textContent=PARTS[id].name;b.append(c,l);b.addEventListener('click',()=>{sfx.press();confirmSwap(p,i,true)});row.appendChild(b)});
-  sfx.press();setTimeout(()=>{const f=row.querySelector('.sw');if(f)f.focus({preventScroll:true})},30);
+  sfx.press();setTimeout(()=>{const f=row.querySelector('.sw');if(f)f.focus({preventScroll:true})},30);requestAnimationFrame(placeSwapBack);
 }
 // tapping something to swap out: its card opens first (what you'd lose), then what replaces it, then Replace / Keep it
 function confirmSwap(p,i,isPart){
@@ -1495,7 +1506,7 @@ function confirmSwap(p,i,isPart){
 // skipping is a pick that applies nothing: the level still advances, score carries over and presses refill
 const SKIP={id:'skip',name:'Skipped'};
 $('#skipUp').addEventListener('click',()=>pick(SKIP));
-function hideSwap(){cardsEl.hidden=false;rerollBtn.hidden=false;$('#skipUp').hidden=false;$('#swap').hidden=true;dealSub()}
+function hideSwap(){cardsEl.hidden=false;rerollBtn.hidden=false;$('#skipUp').hidden=false;$('#swap').hidden=true;placeSwapBack();dealSub()}
 $('#swapBack').addEventListener('click',()=>{hideSwap();sfx.press()});
 function coinIcon(c,type,size,minus){const g=c.getContext('2d');c.width=c.height=size*2;g.scale(2,2);g.translate(size/2,size/2);g.lineWidth=3;g.strokeStyle=th.line;
   const r=size*.34,col=COINS[type].col;g.translate(0,-r*.12);chunkBase(g,ellPts(r,r),r*.2,col,3);g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.lineWidth=3;g.stroke();
@@ -2314,7 +2325,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130170756';let updShown=false,updDismissed='';
+const BUILD='20261130173356';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
