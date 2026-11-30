@@ -252,6 +252,7 @@ html.crt[data-skin=light] #crtFx{background:
 #againSlit::before{content:'';width:24%;height:66%;border-radius:4px;background:#0a0812}
 #againSlit.flash{animation:slotFlash .38s cubic-bezier(.2,1.6,.4,1)}
 #go.over #goHint{display:block}
+#dieSub:empty{display:none}
 </style>
 </head>
 <body>
@@ -280,7 +281,7 @@ html.crt[data-skin=light] #crtFx{background:
 <button id="pouchBtn" class="slab" aria-haspopup="dialog">Pouch</button>
 <div id="pouchDlg" role="dialog" aria-modal="true" aria-labelledby="pouchTitle"><div id="pouchBox" class="slab">
   <div class="head"><h2 id="pouchTitle">POUCH</h2><button id="pouchClose" class="slab" aria-label="Close pouch">×</button></div>
-  <p class="note">Every special coin joins every play. Plain coins fill the rest.</p>
+  <p class="note">Every special coin joins every play.</p>
   <div id="pouchList" style="display:grid;gap:10px"></div>
 </div></div>
 <div id="dieDlg" role="dialog" aria-modal="true" aria-labelledby="dieTitle"><div id="dieBox" class="slab">
@@ -1375,22 +1376,22 @@ function destText(p){const t=ctype(p),full=line.length>=S.slots;
   return DIEPERK.has(p.id)?'YOUR DICE':'WHOLE MACHINE'}
 // tap a card's type pill: what this kind of upgrade is for
 const TYPEINFO={
-  die:['Dice roll every play. The roll = how many coins spill.','Coloured faces on effect dice do something extra.','Die upgrades go on the dice you own right now.'],
-  charm:['Charms sit in the lineup with your dice.','After a play they fire left to right: + charms add, × charms multiply. Put + first.','Drag to reorder.'],
-  coin:['Special coins join every play among the plain ones.','No slot needed. Stack as many as you like.'],
-  part:['Parts change the rules for the whole machine.','You can hold 3. No lineup slot needed.'],
-  up:['Upgrades last the whole run. No slot needed.','Tap the chips at the top of the tray to see yours.']};
+  die:['The roll = how many coins spill.'],
+  charm:['Fire left to right after a play: + before ×. Drag to reorder.'],
+  coin:['No slot needed. Stack as many as you like.'],
+  part:['Hold up to 3. No slot needed.'],
+  up:['Lasts the whole run. No slot needed.']};
 function openType(t){const q=CT[t],B=$('#dieBody');B.innerHTML='';
   const el=(tg,c,x)=>{const e=document.createElement(tg);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   {const c=$('#dieIco'),g=c.getContext('2d');c.width=c.height=128;g.scale(2,2);const hz=t==='coin'||t==='charm'?false:false,w=44,h=54;g.translate(10,5);
     const p=new Path2D(cardPath(t,w,h,false));g.save();g.translate(0,6);g.fillStyle=shade(q.col,.62);g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p);g.restore();g.fillStyle=q.col;g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p)}
   $('#dieTitle').textContent=q.word==='UPGRADE'?'Upgrades':q.word[0]+q.word.slice(1).toLowerCase()+(t==='part'?'s (machine parts)':'s');
   $('#dieSub').textContent={die:'Roll for coins',charm:'Boost your score',coin:'Live in your pouch',part:'Change the rules',up:'Make the machine better'}[t];
-  B.appendChild(el('h3','ptitle','WHAT THEY DO'));TYPEINFO[t].forEach(x=>B.appendChild(el('p','note',x)));
+  TYPEINFO[t].forEach(x=>B.appendChild(el('p','note',x)));
   const now={die:`${dice.length} ${dice.length===1?'die':'dice'} · lineup ${line.length}/${S.slots}`,charm:`${charms.length} charm${charms.length===1?'':'s'} · lineup ${line.length}/${S.slots}`,
-    coin:`${S.pouch.length} special coin${S.pouch.length===1?'':'s'} in your pouch`,part:`${S.parts.length}/${PSLOTS} parts`,up:''}[t];
-  if(now){B.appendChild(el('h3','ptitle','RIGHT NOW'));B.appendChild(el('p','note',now))}
-  B.appendChild(el('h3','ptitle','READING A CARD'));B.appendChild(el('p','note','Blue gem = rare. Gold gem = legendary. The bottom says where it goes.'));
+    coin:`${S.pouch.length} special coin${S.pouch.length===1?'':'s'}`,part:`${S.parts.length}/${PSLOTS} parts`,up:''}[t];
+  if(now)B.appendChild(el('p','note','You have: '+now));
+  B.appendChild(el('p','note','Blue gem = rare. Gold gem = legendary.'));
   dieDlg.classList.add('open');requestAnimationFrame(fitAll);setTimeout(()=>$('#dieClose').focus(),30)}
 // how many cards a level-up deals: never fewer than 3; finishing an era (levels 10, 20, ...) always deals 5; otherwise
 // a lucky 4 now and then. The count is kept in the save so a reload can't re-roll it, and rerolls keep it
@@ -1510,13 +1511,12 @@ function pouchLabel(){return S.pouch.length?(innerWidth<420?`Pouch · ${S.pouch.
 function pouchBump(){pouchBtn.textContent=pouchLabel();pouchBtn.classList.remove('bump');void pouchBtn.offsetWidth;pouchBtn.classList.add('bump')}
 function openPouch(){const L=$('#pouchList');L.innerHTML='';
   ['plain',...Object.keys(COINS).filter(t=>t!=='plain'&&countOf(t))].forEach(t=>{const row=document.createElement('div');row.className='prow slab';const cv_=document.createElement('canvas');coinIcon(cv_,t,44);
-    const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),n=document.createElement('span');b.textContent=COINS[t].name;sm.textContent=cdesc(t);n.className='n';n.textContent=t==='plain'?'∞':'×'+countOf(t);if(t==='plain')sm.textContent='Unlimited. Fill every other spot';
+    const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),n=document.createElement('span');b.textContent=COINS[t].name;sm.textContent=cdesc(t);n.className='n';n.textContent=t==='plain'?'∞':'×'+countOf(t);if(t==='plain')sm.textContent='Fill the rest';
     tx.append(b,sm);row.append(cv_,tx,n);L.appendChild(row)});
-  if(!S.pouch.length){const e=document.createElement('p');e.className='note';e.textContent='No special coins yet. Get them from level-up cards.';L.appendChild(e)}
-  const ph_=document.createElement('h3');ph_.className='ptitle';ph_.textContent=`MACHINE PARTS ${S.parts.length}/${PSLOTS}`;L.appendChild(ph_);
+  if(!S.pouch.length){const e=document.createElement('p');e.className='note';e.textContent='No special coins yet.';L.appendChild(e)}
+  if(S.parts.length){const ph_=document.createElement('h3');ph_.className='ptitle';ph_.textContent=`PARTS ${S.parts.length}/${PSLOTS}`;L.appendChild(ph_)}
   S.parts.forEach(id=>{const row=document.createElement('div');row.className='prow slab';const cv_=document.createElement('canvas');partIcon(cv_,id,44);
     const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');b.textContent=PARTS[id].name;sm.textContent=PARTS[id].desc;tx.append(b,sm);row.append(cv_,tx,document.createElement('span'));L.appendChild(row)});
-  if(!S.parts.length){const e=document.createElement('p');e.className='note';e.textContent='No parts yet. Get them from level-up cards.';L.appendChild(e)}
   pouchDlg.classList.add('open');setTimeout(()=>$('#pouchClose').focus(),30)}
 // ---- die info: tap a die to see what it is and everything acting on it ----
 const dieDlg=$('#dieDlg');
@@ -1527,24 +1527,21 @@ function openDie(i){const d=dice[i];if(!d)return;const q=d.fx?FXD[d.fx]:null,P=d
   const gb=(bg,g,fg='#0d0a18')=>{const e=el('span','gb',g);e.style.background=bg;e.style.color=fg;return e};
   dieIcon($('#dieIco'),d.sides,64,d.fx);
   $('#dieTitle').textContent=q?q.name:`d${d.sides} die`;
-  $('#dieSub').textContent=`${d.sides}-sided · rolls ${lo}–${d.sides} · slot ${line.indexOf(d)+1} of ${S.slots}`+(d.rolling?'':` · showing ${d.face}`);
+  $('#dieSub').textContent=q?`d${d.sides}`:'';
   // the top face is only marked when an upgrade on this die fires on a max roll; the face showing now is in the header
   const maxUp=!!(P.boom||P.reb||P.six);
   sec('FACES');const F=el('div','faces');
   for(let f=1;f<=d.sides;f++){const c=el('span','face',String(f));if(f<lo)c.classList.add('dead');if(q&&q.faces.includes(f)){c.classList.add('fx');c.style.background=q.acc}
     if(f===d.sides&&maxUp)c.classList.add('max');F.appendChild(c)}
   B.appendChild(F);
-  const key=[];if(q)key.push('coloured: sets off the effect');if(maxUp)key.push('red: max roll, sets off upgrades');if(lo>1)key.push(`faded: can't roll`);
-  if(key.length)B.appendChild(el('p','note',key.join(' · ').replace(/^./,c=>c.toUpperCase())));
-  B.appendChild(el('p','note',`The roll = coins spilled${hasPart('overclock')?' (×2 from Overclock)':''}. Drag to move it.`));
-  if(q){sec('EFFECT');row(gb(q.acc,q.glyph,'#ffffff'),`On ${q.faces.join(' or ')}`,q.desc.replace(/^d\d+\. /,''))}
+    B.appendChild(el('p','note',`The roll = coins spilled${hasPart('overclock')?' (×2 from Overclock)':''}. Drag to move it.`));
+  if(q){sec('EFFECT');{let t=q.desc.replace(/^d\d+\. /,'');if(t.split(':').length===2)t=t.replace(/^[^:]+: /,'').replace(/^./,c=>c.toUpperCase());row(gb(q.acc,q.glyph,'#ffffff'),`On ${q.faces.join(' or ')}`,t)}}
   const mine=P.boom||P.reb||P.min>1||P.six;
-  sec('UPGRADES ON THIS DIE');
+  if(mine)sec('UPGRADES ON THIS DIE');
   if(P.boom)row(gb('#ff9300',P.boom>1?String(P.boom):'✸'),'Exploding dice',`Max roll: rolls again and adds (up to ${P.boom}× in a row)`);
   if(P.reb)row(gb('#00b7f0','↺'),'Rebate','Max roll: get a play back'+(busy&&d.refunded?' (used)':''));
   if(P.min>1)row(gb('#89a1c4','≥'+P.min),'Loaded dice',`Lowest roll: ${Math.min(P.min,d.sides)}`);
   if(P.six)row(gb('#00dc7d','+'+P.six),'Max roll bonus',`Max roll: +${P.six} coins`);
-  if(!mine)B.appendChild(el('p','note','No upgrades yet.'));
   if(['overclock','sevens','reels'].some(hasPart))sec('MACHINE PARTS');
   [['overclock','2× coins, 1 fewer play per level'],['sevens','Dice add up to a multiple of 7: play ×2'],['reels','Two dice match: the board spins']]
     .forEach(([id,t])=>{if(!hasPart(id))return;const c=document.createElement('canvas');partIcon(c,id,44);row(c,PARTS[id].name+' (part)',t)});
@@ -1556,22 +1553,20 @@ function openMachine(){const B=$('#dieBody');B.innerHTML='';
   const tok=q=>{const e=el('span','gb',q.txt());e.style.background=q.col;e.style.borderRadius='10px';e.style.fontSize=q.txt().length>2?'12px':'15px';return e};
   {const c=$('#dieIco'),g=c.getContext('2d');c.width=c.height=128;g.scale(2,2);g.translate(32,30);const P=Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return[Math.cos(a)*22,Math.sin(a)*21]});
     chunkBase(g,P,6,'#ffd400',3);ptsPath(g,P);g.fillStyle='#ffd400';g.fill();g.lineWidth=3;g.strokeStyle=th.line;g.stroke();g.beginPath();g.arc(0,0,8,0,7);g.fillStyle=th.line;g.fill()}
-  $('#dieTitle').textContent='Machine';$('#dieSub').textContent='Everything working on the whole machine';
-  sec('MACHINE UPGRADES');STATS.forEach(q=>row(tok(q),q.name+(q.on()?'':' (base)'),q.desc(),!q.on()));
-  sec(`MACHINE PARTS ${S.parts.length}/${PSLOTS}`);
+  $('#dieTitle').textContent='Machine';$('#dieSub').textContent='';
+  const on=STATS.filter(q=>q.on());if(on.length){sec('UPGRADES');on.forEach(q=>row(tok(q),q.name,q.desc()))}
+  if(S.parts.length)sec(`PARTS ${S.parts.length}/${PSLOTS}`);
   S.parts.forEach(id=>{const c=document.createElement('canvas');partIcon(c,id,44);row(c,PARTS[id].name,PARTS[id].desc)});
-  if(!S.parts.length)B.appendChild(el('p','note','No parts yet. Get them from level-up cards.'));
-  if(charms.length){sec('CHARMS (LEFT TO RIGHT)');charms.forEach(o=>{const c=document.createElement('canvas');charmIcon(c,o.id,44);row(c,CH[o.id].name,CH[o.id].desc(o))})}
-  B.appendChild(el('p','note',`Plain heads pays ${fmt(S.val)}. Tap a die to see its upgrades.`));
+  if(!on.length&&!S.parts.length)B.appendChild(el('p','note','Nothing yet.'));
+  if(S.val>1)B.appendChild(el('p','note',`Each heads pays ${fmt(S.val)}.`));
   dieDlg.classList.add('open');requestAnimationFrame(fitAll);setTimeout(()=>$('#dieClose').focus(),30)}
 function openCharm(o){const q=CH[o.id],i=line.indexOf(o),B=$('#dieBody');B.innerHTML='';
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const sec=t=>B.appendChild(el('h3','ptitle',t));
-  charmIcon($('#dieIco'),o.id,64);$('#dieTitle').textContent=q.name;$('#dieSub').textContent=`${RN[q.r]} charm · slot ${i+1} of ${S.slots}`;
-  sec('EFFECT');const r=el('div','prow slab'),tx=el('div'),ic=document.createElement('canvas');charmIcon(ic,o.id,44);tx.append(el('b',null,q.cond?'When: '+q.cond:'Every play'),el('small',null,q.desc(o)));r.append(ic,tx,el('span'));B.appendChild(r);
-  if(q.cond)B.appendChild(el('p','note',charmLit(o)?'Badge lit: it will fire.':'Badge dark: not yet.'));
-  sec('HOW CHARMS WORK');
-  B.appendChild(el('p','note','Charms fire left to right after each play. Put + charms before × charms. "Die on its left" skips other charms. Drag to reorder.'));
+  charmIcon($('#dieIco'),o.id,64);$('#dieTitle').textContent=q.name;$('#dieSub').textContent=`${RN[q.r]} charm`;
+  {const e=el('p',null,q.desc(o));e.style.cssText='margin:0;font:700 18px/1.3 "Space Grotesk",sans-serif';B.appendChild(e)}
+  if(q.cond)B.appendChild(el('p','note',charmLit(o)?'Lit: it will fire.':'Not lit yet.'));
+  B.appendChild(el('p','note','Charms fire left to right: + before ×. Drag to reorder.'));
   dieDlg.classList.add('open');requestAnimationFrame(fitAll);setTimeout(()=>$('#dieClose').focus(),30)}
 const statAt=(x,y)=>statHits.some(h=>Math.hypot(x-h.x,y-h.y)<h.r);
 const closeDie=()=>dieDlg.classList.remove('open');
@@ -2302,7 +2297,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130062818';let updShown=false,updDismissed='';
+const BUILD='20261130063347';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
