@@ -1304,7 +1304,7 @@ function iconFor(id,c){
     sixes:()=>{cdie(25,30,28,6);ccoin(47,46,8,'#ffc300','');ccoin(53,32,7,'#ffc300','');g.font='15px "Archivo Black", sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle=th.line;g.strokeText('+2',48,14);g.fillStyle='#00dc7d';g.fillText('+2',48,14)},
     // a small die growing into a bigger one
     poly:()=>{const m=Math.min(...S.sides.filter((v,i)=>!S.fx[i]),20),nx=SIDES[SIDES.indexOf(m)+1]||20;cpoly(14,34,m,10,DIECOL[m]);g.lineCap='round';g.lineWidth=6;g.strokeStyle=th.line;g.beginPath();g.moveTo(26,34);g.lineTo(32,34);g.stroke();
-      g.fillStyle=th.line;g.beginPath();g.moveTo(31,28);g.lineTo(37,34);g.lineTo(31,40);g.fill();cpoly(49,32,nx,15,DIECOL[nx]);label(String(nx),49,33,nx>9?11:13)},
+      g.fillStyle=th.line;g.beginPath();g.moveTo(31,28);g.lineTo(37,34);g.lineTo(31,40);g.fill();cpoly(49,32,nx,15,DIECOL[nx]);label(String(nx),49,33,nx>9?11:13,DIEINK[nx]?'#ffffff':INK)},
     // a heavy weight with a coin under it
     val:()=>{ccoin(32,48,11,'#ffc300','');g.save();g.translate(32,26);const W=[[-18,12],[18,12],[12,-10],[-12,-10]];g.lineWidth=4;g.strokeStyle=th.line;g.beginPath();g.arc(0,-12,7,Math.PI,0);g.stroke();
       chunkBase(g,W,5,'#89a1c4',3);ptsPath(g,W);g.fillStyle='#89a1c4';g.fill();g.lineWidth=3;g.stroke();label('+1',0,2,14);g.restore()},
@@ -1503,7 +1503,7 @@ function coinIcon(c,type,size,minus){const g=c.getContext('2d');c.width=c.height
   if(minus){g.fillStyle='#0d0a18';g.font=`${Math.round(r*.8)}px "Archivo Black", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('−2',0,2)}else glyph(g,type,r)}
 function dieIcon(c,n,size,fx){const g=c.getContext('2d');c.width=c.height=size*2;g.scale(2,2);g.translate(size/2,size/2);g.lineWidth=3;g.strokeStyle=th.line;g.lineJoin='round';
   const R=size*.36,P=diePts(n,R),col=fx?FXD[fx].col:DIECOL[n];g.translate(0,-R*.1);chunkBase(g,P,R*.22,col,3);ptsPath(g,P);g.fillStyle=col;g.fill();g.lineWidth=3;g.stroke();
-  g.fillStyle=fx?FXD[fx].acc:'#0d0a18';g.font=`${Math.round(size*.26)}px "Archivo Black", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(fx?FXD[fx].glyph:n===6?'6':String(n),0,n===4?size*.07:2)}
+  const fs=Math.round(size*.26),dk=!fx&&DIEINK[n];g.font=`${fs}px "Archivo Black", sans-serif`;g.textAlign='center';g.textBaseline='middle';dieNum(g,fx?FXD[fx].glyph:n===6?'6':String(n),0,n===4?size*.07:2,fx?FXD[fx].acc:dk?'#ffffff':'#0d0a18',dk,fs)}
 // PLAY AGAIN: the cup's token arcs into its slot first, like a tap on the coin-op
 $('#again').addEventListener('click',()=>{if(canPress())tryPlay();else if(over&&!inserting){audio();newRun()}});
 const pouchBtn=$('#pouchBtn'),pouchDlg=$('#pouchDlg');
@@ -1617,12 +1617,16 @@ function chunkBox(g,x,y,w,h,r,dep,fill,lw,rim){g.fillStyle='rgba(0,0,0,.3)';rr(g
 // silhouettes per die type: d4 triangle, d6 rounded square, d8 diamond, d10 kite, d12 pentagon, d20 hexagon
 function diePts(sides,R){
   if(sides===6){const h=R*.86,c=R*.32,P=[];[[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([sx,sy],q)=>{const cx=sx*(h-c),cy=sy*(h-c);for(let i=0;i<=4;i++){const a=(q+i/4)*Math.PI/2;P.push([cx+Math.cos(a)*c,cy+Math.sin(a)*c])}});return P}
-  const pts=sides===4?[[0,-1.05],[.98,.68],[-.98,.68]]:sides===8?[[0,-1.08],[.92,0],[0,1.08],[-.92,0]]:sides===10?[[0,-1.1],[.95,-.12],[0,1],[-.95,-.12]]:
+  const pts=sides===4?[[0,-1.05],[.98,.68],[-.98,.68]]:sides===8?[[0,-1.08],[.92,0],[0,1.08],[-.92,0]]:sides===10?[[0,-1.1],[.98,-.1],[.62,.64],[0,1],[-.62,.64],[-.98,-.1]]:
     (k=>Array.from({length:k},(_,i)=>{const t=-Math.PI/2+i*2*Math.PI/k;return[Math.cos(t)*1.02,Math.sin(t)*1.02]}))(sides===12?5:6);
   return pts.map(([x,y])=>[x*R,y*R]);
 }
 function polyPath(g,sides,R){ptsPath(g,diePts(sides,R))}
-const DIECOL={4:'#ffffff',6:'#ffffff',8:'#9ae7ff',10:'#b5ffa2',12:'#ffb8dd',20:'#ffe884'};
+// plain dice: a colour ladder, bolder and darker as the die gets bigger (pastels stay with the effect dice)
+const DIECOL={4:'#ff9300',6:'#ffffff',8:'#00b7f0',10:'#00dc7d',12:'#ff0d7e',20:'#7619e5'};
+// the dark dice (d12, d20) take white numbers with a black outline, like the score text
+const DIEINK={12:1,20:1};
+function dieNum(g,txt,x,y,fill,outline,fs){g.fillStyle=fill;if(outline){g.lineWidth=Math.max(2.5,fs*.2);g.strokeStyle='#0a0812';g.lineJoin='round';g.strokeText(txt,x,y)}g.fillText(txt,x,y)}
 function drawDie(d){
   const j=d.j,t=j.xf(),s=d.size,R=s*.58;if(t.s<.02)return;const step=cycleIndex(),a=J?Math.max(j.motion,d.hl,d.rolling?1:0):0,lw=Math.max(2,s*.06);
   if(cfg.shadow&&a>.02)for(let L=cfg.layers-1;L>=0;L--){const q=j.shadowXf(L,cfg.offset*s/40);ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(q.x,q.y);ctx.rotate(q.r+(d.rolling?d.spin*.8:0));ctx.scale(q.s*(q.sx??1),q.s*(q.sy??1));polyPath(ctx,d.sides,R);ctx.fillStyle=pal(step+j.ci+L*2);ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=th.line;ctx.stroke();ctx.restore()}
@@ -1635,7 +1639,9 @@ function drawDie(d){
   const top=d.face===d.sides&&!d.rolling;
   if(d.sides===6){ctx.fillStyle=ef?acc:d.face===1?'#ff1100':'#0d0a18';for(const[px,py]of PIPS[d.face]){ctx.beginPath();ctx.arc(px*s*.27,py*s*.27,s*.1,0,7);ctx.fill()}}
   else{const txt=String(d.face);ctx.font=`${Math.round(s*(txt.length>1?.4:.5))}px "Archivo Black", Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=ef?acc:top?'#ff1100':'#0d0a18';ctx.fillText(txt,0,d.sides===4?s*.12:s*.03)}
+    const fs=Math.round(s*(txt.length>1?.4:.5)),y=d.sides===4?s*.12:s*.03;
+    // max roll: a yellow outlined number on every colour (the old red vanished on the bold dice)
+    if(ef)dieNum(ctx,txt,0,y,acc,false,fs);else if(top)dieNum(ctx,txt,0,y,'#ffd400',true,fs);else dieNum(ctx,txt,0,y,DIEINK[d.sides]?'#ffffff':'#0d0a18',!!DIEINK[d.sides],fs)}
   ctx.restore();
   drawBadges(d,t);drawCount(d,t);
   if(!d.rolling&&d.sides!==6){ctx.font='11px "Archivo Black", sans-serif';ctx.textAlign='center';ctx.fillStyle=th.hint;ctx.fillText('d'+d.sides,d.hx,d.hy+s*.86+4+(d.fx||d.p.reb||d.p.boom||d.p.min>1||d.p.six?Math.max(8,s*.21)+2:0))}
@@ -2308,7 +2314,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130081205';let updShown=false,updDismissed='';
+const BUILD='20261130170756';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
