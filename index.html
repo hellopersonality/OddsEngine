@@ -826,6 +826,8 @@ function dealStickers(){const box=$('#goStk');if(!box)return;box.innerHTML='';co
   const rel=r=>({x:r.left-g.left,y:r.top-g.top,w:r.width,h:r.height}),pad=(r,p)=>({x:r.x-p,y:r.y-p,w:r.w+p*2,h:r.h+p*2});
   const keep=['#goWin','#goSlit','#goLbl','#goLeft','#goArrow','#goTray','#goCount','#goHint b','#goEng','#goLip'].map(q=>go.querySelector(q)).filter(Boolean).map(e=>pad(rel(e.getBoundingClientRect()),8));
   go.querySelectorAll('#goStack .tok').forEach(t=>keep.push(pad(rel(t.getBoundingClientRect()),10)));
+  // the Pouch and Options buttons sit on the big cabinet's lower corners: keep stickers out from under them
+  ['#pouchBtn','#optBtn'].forEach(q=>{const e=$(q);if(e){const r=e.getBoundingClientRect();if(r.width)keep.push(pad(rel(r),10))}});
   go.classList.remove('measure');
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,placed=[],
     // how many: scales with the cabinet's size (a phone gets ~6-10, a big desktop front up to 14); the pool runs twice so favourites can repeat
@@ -2354,7 +2356,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130175508';let updShown=false,updDismissed='';
+const BUILD='20261130180540';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
