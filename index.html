@@ -1378,7 +1378,7 @@ const LUCKY4=.2;
 function dealCount(){if(!S.deal)S.deal=S.lv%10===0?5:Math.random()<LUCKY4?4:3;return S.deal}
 function dealSub(){const n=dealCount(),sub=$('.sub');sub.textContent='';
   if(n>3){const t=document.createElement('b');t.className='deal'+(n>4?' era':'');t.textContent=n>4?'ERA BONUS · 5 CARDS':'LUCKY DEAL · 4 CARDS';sub.append(t)}
-  sub.append('Pick one')}
+  if(lvChain){const t=document.createElement('span');t.textContent='Extra points beat this goal too!';sub.append(t)}sub.append('Pick one')}
 function showCards(){
   const n=dealCount();offersNow=drawOffers(n);cardsEl.innerHTML='';cardsEl.classList.toggle('many',n>3);$('#lvBox').classList.toggle('wide',n>3);
   offersNow.forEach((p,i)=>{
@@ -1403,14 +1403,14 @@ function openLevel(){
   lvlOpen=true;go.classList.remove('down');bgKick(W/2,H/2,1,2,true);
   $('#lvTitle').textContent='LEVEL '+(S.lv+1);
   lvlEl.classList.add('open');showCards();dealSub();
-  if(tut.i===tIdx('again')&&!tut.show)tut.i=tIdx('pick');tutHook('pick');
+  if(tut.i===tIdx('again')&&!tut.show)tut.i=tIdx('pick');if(!tutHook('pick')&&lvChain)tutTip('carry');
 }
 function pick(p,swapIdx){
   if(!lvlOpen)return;
   if((p.die||p.charm)&&line.length>=S.slots&&swapIdx===undefined){showSwap(p);return}
   if(p.part&&S.parts.length>=PSLOTS&&swapIdx===undefined){showPartSwap(p);return}
   lvlOpen=false;S.deal=0;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();tutEvent('pick');maybeAskInstall();
-  world.coins=[];const carry=Math.max(0,score.value-need());score.value=score.shown=carry;const wasCalib=calibrating();if(wasCalib)S.budget=BUDGET;S.lv++;S.left=budget();
+  world.coins=[];const carry=Math.max(0,score.value-need());score.value=score.shown=carry;const wasCalib=calibrating();if(wasCalib)S.budget=BUDGET;S.lv++;S.left=budget();lvChain=carry>=need();
   if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}
   if(S.lv%4===0)S.rerolls++;freePips.clear();
   hudJ.pop();barJ.punch(12).shove(300);
@@ -2018,8 +2018,11 @@ const TUT=[
   {id:'info',when:'chain',block:true,at:lineBox,h:()=>(touchy?'TAP':'CLICK')+' ANYTHING FOR INFO',s:()=>'Now build an insane point machine!'}];
 const TIPS={
   line:{block:true,at:d=>d.b,h:()=>'3 HEADS IN A ROW = BONUS',s:()=>'Across, down or diagonal.'},
+  carry:{block:true,above:true,at:()=>elBox(cardsEl,8),h:()=>'ANOTHER LEVEL UP!',s:()=>'Points past the goal carry over. Enough to beat the next goal = another upgrade.'},
   last:{block:true,at:goBox,h:()=>'LAST TOKEN!',s:()=>'Miss the goal now and the run ends.'}};
 const tIdx=id=>TUT.findIndex(s=>s.id===id);
+// set on a pick when the points carried into the new level already beat its goal (another level-up follows straight away)
+let lvChain=false;
 let tut={i:-1,show:null,data:null,cont:null,t0:0,wait:0,last:0};
 const tutOn=()=>tut.i>=0,tutBlock=()=>!!(tut.show&&tut.show.block);
 const tutWants=id=>tut.i>=0&&!tut.show&&TUT[tut.i].id===id;
@@ -2276,7 +2279,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130055920';let updShown=false,updDismissed='';
+const BUILD='20261130060647';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
