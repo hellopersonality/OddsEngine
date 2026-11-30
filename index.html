@@ -249,7 +249,10 @@ html.crt[data-skin=light] #crtFx{background:
 #over{inset:auto;left:0;top:0;width:0;height:0;padding:0;background:none;place-items:stretch;overflow:visible}
 #over #ovBox{max-width:none;width:100%;height:100%;box-sizing:border-box;padding:calc(var(--u,1)*14px) calc(var(--u,1)*12px);align-content:center;gap:calc(var(--u,1)*11px);overflow:auto;border:5px solid var(--line);border-radius:14px;background:var(--surf);box-shadow:0 8px 0 var(--line);animation:ovIn .5s .25s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes ovIn{from{transform:translateY(-36px) scale(.9);opacity:0}}
-#over #ovBox h2{font-size:calc(var(--u,1)*48px)}
+/* game over title: one line on its plate, sized to the panel so it never wraps and crowds the stats */
+#over #ovBox h2{font-size:min(calc(var(--u,1)*40px),9.4vw);white-space:nowrap;-webkit-text-stroke:6px #0a0812;text-shadow:3px 4px 0 #0a0812;padding:calc(var(--u,1)*4px) calc(var(--u,1)*16px) calc(var(--u,1)*7px);border-width:3px;border-radius:12px;box-shadow:4px 5px 0 var(--pal2);rotate:-1.5deg}
+#over .sub{margin-top:calc(var(--u,1)*4px);line-height:1.3}
+#over #again{min-height:calc(var(--u,1)*58px);margin-top:calc(var(--u,1)*4px)}
 #over .sub{color:var(--ink);font-size:calc(var(--u,1)*15px)}
 #over .stats{gap:calc(var(--u,1)*8px)}#over .stat{padding:calc(var(--u,1)*10px) 4px}#over .stat span{font-size:calc(var(--u,1)*12px)}
 #again{display:flex;align-items:center;gap:calc(var(--u,1)*14px);min-height:0;padding:calc(var(--u,1)*8px) calc(var(--u,1)*24px) calc(var(--u,1)*8px) calc(var(--u,1)*10px);font-size:calc(var(--u,1)*26px)}
@@ -2392,7 +2395,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130190651';let updShown=false,updDismissed='';
+const BUILD='20261130220853';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
