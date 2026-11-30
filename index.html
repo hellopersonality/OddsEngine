@@ -1238,14 +1238,11 @@ function runFx(c){
     if(!tl.length){fxPop(c,'nothing to pull',{size:16,ci:6});return}
     fxPop(c,'MAGNET!',{ci:5,layers:2});tl.forEach(o=>{o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.res=resFor(o.type);ph.left++;o.j.moveTo((o.tx*2+c.tx)/3,(o.ty*2+c.ty)/3);at(T+.12,()=>{o.j.moveTo(o.tx,o.ty);startFlip(o)})});
   }else if(c.type==='domino'){
-    // knocks down its column: each coin below, top to bottom; a tails flips again, and the run stops at the first one that stays tails
-    const below=o=>coins.find(x=>x.col===o.col&&x.row===o.row+1);ph.left++;sfx.fx(0);fxPop(c,'DOMINO!',{ci:2,layers:2});
-    const step=o=>{if(!o){ph.left--;return}o.hl=1;o.j.punch(10).shove(160);
-      if(o.final&&o.res==='h'){at(T+.14,()=>step(below(o)));return}
-      if(!o.final||o.broken){ph.left--;return}
-      o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.noAgain=true;o.res=resFor(o.type);ph.left++;startFlip(o);
-      at(T+o.dur+.12,()=>{if(o.res==='h')step(below(o));else ph.left--})};
-    at(T+.12,()=>step(below(c)));
+    // every tails below it in its column flips again, top to bottom, like a row of dominoes falling
+    const tl=coins.filter(o=>o.col===c.col&&o.row>c.row&&o.final&&o.res!=='h'&&!o.broken).sort((x,y)=>x.row-y.row);sfx.fx(0);
+    if(!tl.length){fxPop(c,'nothing below',{size:16,ci:6});return}
+    fxPop(c,'DOMINO!',{ci:2,layers:2});
+    tl.forEach((o,i)=>{o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.noAgain=true;o.res=resFor(o.type);ph.left++;at(T+.1+i*.12,()=>{o.hl=1;o.j.shove(160);startFlip(o)})});
   }else if(c.type==='ember'){const h=nb.filter(o=>o.final&&o.res==='h').length,bonus=h*S.val;sfx.fx(1);
     if(!bonus){fxPop(c,'no heads touching',{size:16,ci:6});return}
     ph.tot+=bonus;payout(c.tx,c.ty,bonus,Math.min(6,bonus));fxPop(c,'+'+fmt(bonus)+' EMBER',{ci:1,layers:2});world.shake(.12);
@@ -2395,7 +2392,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130184509';let updShown=false,updDismissed='';
+const BUILD='20261130185849';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
