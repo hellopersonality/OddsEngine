@@ -111,7 +111,7 @@ button{font:inherit;color:var(--ink)}
 .sw canvas{position:static;width:56px;height:56px}
 #swapBack{min-height:44px;padding:8px 18px;font-weight:700;cursor:pointer}
 /* Back to cards: bigger, red, and (when there's room) centred between the slot choices and the bottom of the tray */
-#swap #swapBack{--dp:5px;--rim:#9c0a00;min-height:58px;padding:12px 30px;font-size:20px;background:#ff1100;color:#ffffff;-webkit-text-stroke:1px #0a0812;z-index:1}
+#swap #swapBack{--dp:5px;--rim:#9c0a00;min-height:58px;padding:12px 30px;font-size:20px;background:#ff1100;color:#0d0a18;z-index:1}
 #over .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.5vw,12px);width:100%;max-width:520px}
 #over .stat{padding:12px 6px;text-align:center;overflow:hidden}#over .stat b{display:block;white-space:nowrap;overflow:hidden;font:30px/1.1 "Archivo Black",sans-serif}#over .stat span{display:block;font-size:13px;line-height:1.25;font-weight:700;color:var(--muted);text-wrap:balance}
 #again{min-height:64px;padding:10px 34px;font:28px/1 "Archivo Black",sans-serif;background:var(--yellow);cursor:pointer}
@@ -2325,7 +2325,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261130173356';let updShown=false,updDismissed='';
+const BUILD='20261130173534';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
