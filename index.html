@@ -220,6 +220,25 @@ html.crt[data-skin=light] #crtFx{background:
   box-shadow:inset 0 0 70px rgba(30,20,60,.3)}
 @keyframes crtFlick{0%,100%{opacity:1}31%{opacity:.94}32%{opacity:1}77%{opacity:.97}78%{opacity:1}}
 @media (prefers-reduced-motion:reduce){html.crt #crtFx{animation:none}}
+/* tutorial: a spotlight hole in a dim layer plus a speech slab, pointing at the real machine.
+   Explaining steps freeze the game and take a tap anywhere; doing steps (play, pick) let input through and end when you do it */
+#tut{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
+#tut.open{display:block}#tut.open.hide{display:none}
+#tut.block{pointer-events:auto;cursor:pointer}
+#tutHole{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(8,6,16,.62);pointer-events:none;transition:left .32s cubic-bezier(.3,1.3,.5,1),top .32s cubic-bezier(.3,1.3,.5,1),width .32s cubic-bezier(.3,1.3,.5,1),height .32s cubic-bezier(.3,1.3,.5,1)}
+#tutHole::after{content:'';position:absolute;inset:-7px;border:4px dashed #ffd400;border-radius:24px;animation:tutRing 1.2s ease-in-out infinite}
+#tutHole.none::after{display:none}
+@keyframes tutRing{50%{inset:-13px;opacity:.55}}
+#tutBub{position:fixed;left:0;top:0;width:min(340px,calc(100vw - 28px));padding:12px 16px 10px;display:grid;gap:5px;pointer-events:auto;--rim:#ffd400;rotate:-1.2deg}
+#tutBub.in{animation:slam .4s cubic-bezier(.2,1.7,.4,1)}
+#tutN{justify-self:start;padding:3px 8px;border:3px solid var(--line);border-radius:7px;background:#ffd400;color:#0a0812;font:11px/1 "Archivo Black",sans-serif;letter-spacing:.06em;box-shadow:0 2px 0 var(--line)}
+#tutH{font:clamp(20px,5.6vw,25px)/1.05 "Archivo Black",sans-serif;color:var(--ink);text-wrap:balance}
+#tutS{font:700 15px/1.3 "Space Grotesk",sans-serif;color:var(--muted);text-wrap:balance}
+#tutFoot{display:flex;align-items:center;gap:10px;margin-top:6px}
+#tutSkip{padding:6px 0;border:0;background:none;color:var(--muted);font:700 12px/1 "Space Grotesk",sans-serif;text-decoration:underline;cursor:pointer}
+#tutGo{margin-left:auto;font:12px/1 "Archivo Black",sans-serif;letter-spacing:.05em;color:var(--ink)}
+.amb #tutGo{animation:bob 1.4s ease-in-out infinite}
+#tutGo[hidden],#tutSkip[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -261,6 +280,7 @@ html.crt[data-skin=light] #crtFx{background:
   <p class="tag">One play. A lot happens.</p>
   <button id="mPlay" class="slab bright mbtn">PLAY</button>
   <button id="mNew" class="slab mbtn sec" hidden>NEW RUN</button>
+  <button id="mHow" class="slab mbtn sec">HOW TO PLAY</button>
   <button id="mInstall" class="slab mbtn sec">INSTALL APP<small id="mInstSub"></small></button>
   <p class="tag" id="mBest" style="opacity:.75;font-size:13px"></p>
 </div></div>
@@ -280,6 +300,7 @@ html.crt[data-skin=light] #crtFx{background:
     <div id="swap" hidden><div id="swapRow"></div><button id="swapBack" class="slab">Back to cards</button></div>
   </div>
 </div>
+<div id="tut"><div id="tutHole"></div><div id="tutBub" class="slab" role="dialog" aria-live="polite" aria-labelledby="tutH"><span id="tutN">1/9</span><b id="tutH"></b><small id="tutS"></small><div id="tutFoot"><button id="tutSkip" type="button">Skip tutorial</button><span id="tutGo"></span></div></div></div>
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
   <div id="ovBox">
     <h2 id="ovTitle">OUT OF PLAYS</h2>
@@ -916,7 +937,7 @@ function press(){
   if(isPaused()||lvlOpen||lvDelay>=0||busy)return;
   audio();
   if(score.value>=need()||(!calibrating()&&S.left<=0))return;
-  S.presses++;if(calibrating())S.calib++;else{S.left--;freePips.delete(S.left)}updateGoLabel();setBusy(true);save();ph={tot:0,heads:0,n:0,streak:0,left:0,reflips:0,refunds:0,lines:[],paid:[],miss:[],teased:0,fx:false,paidKeys:new Set()};events=[];T=0;reels=null;ph.dq=[];ph.mult=1;dice.forEach(d=>{d.armed=false;d.refunded=false;d.landed=false});charms.forEach(c=>{c.spark=0});
+  S.presses++;if(calibrating())S.calib++;else{S.left--;freePips.delete(S.left)}updateGoLabel();setBusy(true);save();tutEvent('press');ph={tot:0,heads:0,n:0,streak:0,left:0,reflips:0,refunds:0,lines:[],paid:[],miss:[],teased:0,fx:false,paidKeys:new Set()};events=[];T=0;reels=null;ph.dq=[];ph.mult=1;dice.forEach(d=>{d.armed=false;d.refunded=false;d.landed=false});charms.forEach(c=>{c.spark=0});
   if(!dice.length){
     let c=coins[0];
     if(!c||coins.length!==1){clearCoins();const s=coinSlots(1)[0];c=makeCoin(s.x,s.y,s,false);coins=[c]}
@@ -948,7 +969,7 @@ function press(){
         if(opts.length){c.mdir=opts[Math.floor(Math.random()*opts.length)];c.mtg=grid.get((c.row+c.mdir[0])+','+(c.col+c.mdir[1]));ph.left--}})}
     // flips: pile by pile, in die order, after every die has landed and spilled; a queue so a tease can pause the machine
     const stag=Math.max(.03,Math.min(.11,2/n)),q=[];per.forEach((mine,i)=>{q.push({die:i});mine.forEach(c=>{if(!c.mdir)q.push({c})})});
-    at(Math.max(...land.map((t,i)=>t+counts[i]*spill))+.35,()=>runQueue(q,stag));
+    at(Math.max(...land.map((t,i)=>t+counts[i]*spill))+.35,()=>tutHook('roll',{v:dice[0].face,n:ph.n},()=>runQueue(q,stag)));
   }
 }
 let lastTick=0;
@@ -1025,6 +1046,7 @@ function payLine(l){
   ph.tot+=bonus;payout(mx,my,bonus,Math.min(10,Math.max(3,bonus)));sfx.line(ph.paid.length);
   l.cs.forEach(o=>{o.hl=1;o.j.punch(9).squash(.2)});hudJ.punch(10);if(S.lineMult>3)statHit('lines');
   if(J){world.popText('LINE ×'+S.lineMult,mx,my,{size:Math.min(52,W/8),layers:2,kick:8,life:1.2,ci:ph.paid.length*3});world.shake(.3)}
+  tutTip('line',{b:coinBox(l.cs)});
   // cascade: queued, not run now. Anything that changes the board waits until every coin on screen has resolved (see endPress)
   const fresh=l.cs.filter(o=>!o.pc);
   if(hasPart('cascade')&&fresh.length){fresh.forEach(o=>o.pc=true);(ph.cq||(ph.cq=[])).push(...fresh)}
@@ -1196,6 +1218,7 @@ function endPress(){
     if((ph.casc||0)<3){ph.casc=(ph.casc||0)+1;ph.left+=fresh.length;at(T+.35,()=>cascadeLine(fresh));at(T+.6,endPress);return}}
   if(ph.reelTrig&&!ph.spun){ph.spun=true;spinBoard();return}
   if(!ph.chomped){ph.chomped=true;if(chompStep())return}
+  if(!ph.tutH&&tutWants('heads')){if(world.coins.some(c=>c.fly)||score.shown<score.value-.5){at(T+.1,endPress);return}ph.tutH=true;if(tutHook('heads',{h:ph.heads,p:ph.tot},endPress))return}
   const mid=(coinTop+playBot)/2;
   if(!ph.tallied){ph.tallied=true;
   if(J&&!ph.paid.length&&!ph.teased){const near=ph.lines.filter(l=>l.cs.length>=3&&l.cs.filter(o=>o.res!=='h').length===1).slice(0,2);
@@ -1380,12 +1403,13 @@ function openLevel(){
   lvlOpen=true;go.classList.remove('down');bgKick(W/2,H/2,1,2,true);
   $('#lvTitle').textContent='LEVEL '+(S.lv+1);
   lvlEl.classList.add('open');showCards();dealSub();
+  if(tut.i===tIdx('again')&&!tut.show)tut.i=tIdx('pick');tutHook('pick');
 }
 function pick(p,swapIdx){
   if(!lvlOpen)return;
   if((p.die||p.charm)&&line.length>=S.slots&&swapIdx===undefined){showSwap(p);return}
   if(p.part&&S.parts.length>=PSLOTS&&swapIdx===undefined){showPartSwap(p);return}
-  lvlOpen=false;S.deal=0;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();maybeAskInstall();
+  lvlOpen=false;S.deal=0;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();tutEvent('pick');maybeAskInstall();
   world.coins=[];const carry=Math.max(0,score.value-need());score.value=score.shown=carry;const wasCalib=calibrating();if(wasCalib)S.budget=BUDGET;S.lv++;S.left=budget();
   if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}
   if(S.lv%4===0)S.rerolls++;freePips.clear();
@@ -1407,7 +1431,7 @@ function pick(p,swapIdx){
     loaded:()=>{dice.forEach(d=>{d.p.min=Math.min(4,d.p.min+1)})},perf:()=>{S.perf++},sixes:()=>{dice.forEach(d=>{d.p.six=Math.min(8,d.p.six+2)})},chain:()=>{S.chain++}})[p.id]();
   coins.forEach(c=>{c.j.punch(8);c.hl=1});dice.forEach(d=>{d.j.punch(8);d.hl=1});
   if(J){world.popText(p.name.toUpperCase()+'!',W/2,mid,{size:Math.min(44,W/10),layers:2,kick:6,life:1.3});world.shake(.3)}
-  if(wasCalib)setTimeout(()=>{sfx.ping();if(J)world.popText(`${S.budget} PLAYS PER LEVEL FROM NOW ON`,W/2,mid+56,{size:Math.min(26,W/20),layers:2,kick:6,life:2.2,ci:4})},500);
+  if(wasCalib&&!tutOn())setTimeout(()=>{sfx.ping();if(J)world.popText(`${S.budget} PLAYS PER LEVEL FROM NOW ON`,W/2,mid+56,{size:Math.min(26,W/20),layers:2,kick:6,life:2.2,ci:4})},500);
   updateGoLabel();save();
 }
 // slots full: choose which die the new one replaces
@@ -1966,11 +1990,93 @@ function draw(){
     ctx.lineWidth=10;ctx.strokeStyle='#0d0a18';ctx.strokeText('PAUSED',W/2,(playTop+playBot)/2);ctx.fillStyle=th.ink||'#f7f0e1';ctx.fillText('PAUSED',W/2,(playTop+playBot)/2)}
 }
 
+// ================= tutorial =================
+// a guided first run. Coach marks point at the real machine: explaining steps freeze the game (tap anywhere to go on),
+// doing steps (play, pick an upgrade) let input through and end when you do it. Afterwards, a couple of one-time tips.
+const TUTK='oddsEngine.tut';let tutS={done:false,tips:false,seen:[],at:0},tutHad=false;
+try{const d=JSON.parse(localStorage.getItem(TUTK)||'null');if(d){tutHad=true;tutS={done:!!d.done,tips:!!d.tips,seen:Array.isArray(d.seen)?d.seen:[],at:+d.at||0}}}catch(e){}
+const tutSave=()=>{try{localStorage.setItem(TUTK,JSON.stringify(tutS))}catch(e){}};
+const tutEl=$('#tut'),tutHole=$('#tutHole'),tutBub=$('#tutBub');
+const tbox=(x0,y0,x1,y1,p=10)=>({x:x0-p,y:y0-p,w:x1-x0+p*2,h:y1-y0+p*2});
+const tjoin=(...bs)=>{bs=bs.filter(Boolean);if(!bs.length)return null;const x0=Math.min(...bs.map(b=>b.x)),y0=Math.min(...bs.map(b=>b.y));return{x:x0,y:y0,w:Math.max(...bs.map(b=>b.x+b.w))-x0,h:Math.max(...bs.map(b=>b.y+b.h))-y0}};
+const elBox=(el,p=6)=>{const r=el.getBoundingClientRect();return r.width?tbox(r.left,r.top,r.right,r.bottom,p):null};
+const pieceBox=d=>tbox(d.hx-d.size*.72,d.hy-d.size*.72,d.hx+d.size*.72,d.hy+d.size*.85);
+const lineBox=()=>line.length?tjoin(...line.map(pieceBox)):null;
+const coinBox=cs=>{cs=(cs||coins).filter(c=>!c.hidden);if(!cs.length)return null;return tbox(Math.min(...cs.map(c=>c.tx-c.r)),Math.min(...cs.map(c=>c.ty-c.r)),Math.max(...cs.map(c=>c.tx+c.r)),Math.max(...cs.map(c=>c.ty+c.r)),12)};
+const barBox=()=>{const k=UI.k,bw=Math.min(300*k,W-110),bh=Math.max(26,Math.round(32*k)),sz=Math.min(56*k,W/7);return tbox(W/2-bw/2,UI.hudY-sz*.62,W/2+bw/2,UI.barY+bh/2+Math.round(6*k),8)};
+const goBox=()=>elBox(goWrap,4);
+// when: 'front' shows once the coin-op front is up and idle, 'hook' is called from the game at that moment, 'chain' follows the step before it
+const TUT=[
+  {id:'machine',when:'front',block:true,at:()=>dice[0]?pieceBox(dice[0]):lineBox(),h:()=>'THIS IS YOUR MACHINE',s:()=>'It starts with one die.'},
+  {id:'play',when:'front',until:'press',at:goBox,h:()=>touchy?'SWIPE A TOKEN UP':'SCROLL OR CLICK',s:()=>touchy?'Flick it into the slot to play. A tap works too.':'Scroll (or click) to drop a token in the slot.'},
+  {id:'roll',when:'hook',block:true,at:()=>tjoin(dice[0]&&pieceBox(dice[0]),coinBox()),h:d=>dice.length===1?`ROLLED ${d.v} = ${d.n} COIN${d.n===1?'':'S'}`:`${d.n} COINS`,s:()=>'The die says how many coins flip.'},
+  {id:'heads',when:'hook',block:true,at:()=>coinBox(),h:d=>d.h?`${d.h} HEAD${d.h===1?'':'S'} = ${fmt(d.p)} POINT${d.p===1?'':'S'}`:'NO HEADS = NO POINTS',s:d=>!d.h?'Tails score nothing.':d.p>d.h?'Heads score. A line paid extra!':'Heads score. Tails don\'t.'},
+  {id:'bar',when:'chain',block:true,at:barBox,h:()=>'POINTS FILL THE BAR',s:()=>`Reach ${fmt(need())} to beat the level.`},
+  {id:'again',when:'front',until:'press',skip:()=>score.value>=need(),at:goBox,h:()=>'PLAY AGAIN',s:()=>'Keep going until the bar is full.'},
+  {id:'pick',when:'hook',until:'pick',above:true,at:()=>elBox(cardsEl,8),h:()=>'PICK AN UPGRADE',s:()=>'Every level you beat grows your machine.'},
+  {id:'tokens',when:'front',block:true,at:()=>elBox($('#goStack'),4),h:()=>`${budget()} TOKENS PER LEVEL`,s:()=>'Run out before the goal and the run ends.'},
+  {id:'info',when:'chain',block:true,at:lineBox,h:()=>(touchy?'TAP':'CLICK')+' ANYTHING FOR INFO',s:()=>'Now build an insane point machine!'}];
+const TIPS={
+  line:{block:true,at:d=>d.b,h:()=>'3 HEADS IN A ROW = BONUS',s:()=>'Across, down or diagonal.'},
+  last:{block:true,at:goBox,h:()=>'LAST TOKEN!',s:()=>'Miss the goal now and the run ends.'}};
+const tIdx=id=>TUT.findIndex(s=>s.id===id);
+let tut={i:-1,show:null,data:null,cont:null,t0:0,wait:0,last:0};
+const tutOn=()=>tut.i>=0,tutBlock=()=>!!(tut.show&&tut.show.block);
+const tutWants=id=>tut.i>=0&&!tut.show&&TUT[tut.i].id===id;
+function tutStart(at=0){tut.i=at;tut.show=null;tut.cont=null;tut.wait=0;tutS={done:false,tips:true,seen:[],at};tutSave();tutClose()}
+function tutOpen(st,data,cont){const was=tutEl.classList.contains('open');tut.show=st;tut.data=data||{};tut.cont=cont||null;tut.t0=performance.now();
+  $('#tutN').textContent=st.tip?'TIP':`${tut.i+1}/${TUT.length}`;$('#tutH').textContent=st.h(tut.data);$('#tutS').textContent=st.s(tut.data);
+  $('#tutGo').hidden=!st.block;$('#tutGo').textContent=(touchy?'TAP':'CLICK')+' TO CONTINUE ▸';$('#tutSkip').hidden=!!st.tip;
+  tutEl.classList.add('open');tutEl.classList.toggle('block',!!st.block);
+  tutBub.classList.remove('in');void tutBub.offsetWidth;tutBub.classList.add('in');
+  if(!was){tutHole.style.transition='none';tutPlace();void tutHole.offsetWidth;tutHole.style.transition=''}else tutPlace();
+  sfx.ping()}
+function tutClose(){tutEl.classList.remove('open','block')}
+// the shown step is done: tips just close; guided steps move on (a 'chain' step opens straight away and carries the game's continuation)
+function tutNext(){const st=tut.show,cont=tut.cont;tut.show=null;tut.cont=null;
+  if(st&&!st.tip){tut.i++;tut.wait=0;
+    if(tut.i>=TUT.length){tut.i=-1;tutS.done=true;tutSave()}
+    else{tutS.at=tut.i;tutSave();if(TUT[tut.i].when==='chain'){tutOpen(TUT[tut.i],tut.data,cont);return}}}
+  tutClose();if(cont)cont()}
+function tutSkip(){const cont=tut.cont;tut.show=null;tut.cont=null;tut.i=-1;tutS.done=true;tutS.tips=false;tutSave();tutClose();if(cont)cont()}
+// the game reached a hook point: show that step (it calls cont when dismissed), or carry straight on
+function tutHook(id,data,cont){if(tutWants(id)){tutOpen(TUT[tut.i],data,cont);return true}if(cont)cont();return false}
+// the player did something: end the first step from here on that waits for it (also if it hadn't shown yet)
+function tutEvent(ev){if(tut.i<0||(tut.show&&tut.show.tip))return;const j=TUT.findIndex((s,k)=>k>=tut.i&&s.until===ev);if(j<0)return;tut.i=j;tut.show=TUT[j];tut.cont=null;tutNext()}
+// one-time tips, only after the guided run has explained points (and only for players who took it)
+function tutTip(id,data){if(tut.show||!tutS.tips||tutS.seen.includes(id)||(tut.i>=0&&tut.i<=tIdx('bar')))return false;
+  tutS.seen.push(id);if(tutS.seen.length>=Object.keys(TIPS).length)tutS.tips=false;tutSave();tutOpen({...TIPS[id],tip:true},data);return true}
+function tutPlace(){const st=tut.show;if(!st)return;let r=st.at(tut.data);
+  if(r){tutHole.classList.remove('none');Object.assign(tutHole.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})}
+  else{tutHole.classList.add('none');r={x:W/2,y:H/2,w:0,h:0};Object.assign(tutHole.style,{left:r.x+'px',top:r.y+'px',width:'0px',height:'0px'})}
+  const bw=tutBub.offsetWidth,bh=tutBub.offsetHeight,m=16,top=UI.st+8,below=r.y+r.h+m,above=r.y-m-bh,fitB=below+bh<H-m,fitA=above>top;
+  // nowhere clear of the spotlight: the top or bottom of the screen, whichever covers less of it
+  const bot=H-m-bh-(parseFloat(getComputedStyle(document.body).paddingBottom)||0),ov=y0=>Math.max(0,Math.min(y0+bh,r.y+r.h)-Math.max(y0,r.y)),edge=ov(top)<=ov(bot)?top:bot;
+  const y=st.above?(fitA?above:fitB?below:edge):(fitB?below:fitA?above:edge),x=Math.max(14,Math.min(W-bw-14,r.x+r.w/2-bw/2));
+  tutBub.style.left=Math.round(x)+'px';tutBub.style.top=Math.round(y)+'px'}
+function tutTick(now){const dt=Math.min(.1,(now-(tut.last||now))/1000);tut.last=now;
+  const hid=menuOpen||optOpen()||over||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||instDlg.classList.contains('open');
+  tutEl.classList.toggle('hide',hid);
+  if(tut.show){if(!hid)tutPlace();return}
+  if(hid){tut.wait=0;return}
+  const front=!goHidden&&!busy&&!inserting&&!lvlOpen&&lvDelay<0&&!world.coins.some(c=>c.fly);
+  let st=tut.i>=0?TUT[tut.i]:null;
+  if(st&&st.skip&&st.skip()){tut.show=st;tutNext();return}
+  if(st&&st.when!=='front')st=null;
+  // the last-token tip waits for the front like a guided step
+  const last=!st&&tutS.tips&&!tutS.seen.includes('last')&&!calibrating()&&S.left===1&&score.value<need();
+  if(front&&(st||last)){tut.wait+=dt;if(tut.wait>.45){tut.wait=0;if(st)tutOpen(st);else tutTip('last')}}else tut.wait=0}
+tutEl.addEventListener('pointerdown',e=>{if(e.target.closest('#tutSkip'))return;e.preventDefault();e.stopPropagation();if(tutBlock()&&performance.now()-tut.t0>350){audio();sfx.press();tutNext()}});
+$('#tutSkip').addEventListener('click',e=>{e.stopPropagation();audio();sfx.press();tutSkip()});
+// a new player (fresh run, never past level 1) gets the guided run; players with a save don't. A reload mid-tutorial picks it back up
+if(!tutHad){if(S.presses===0&&S.lv===1&&bestLv<=1)tutStart(0);else{tutS.done=true;tutSave()}}
+else if(!tutS.done){if(S.lv===1)tutStart(S.presses?tIdx('again'):0);else if(S.lv===2&&tutS.at>=tIdx('pick'))tutStart(tIdx('tokens'));else{tutS.done=true;tutSave()}}
+
 // ================= loop =================
 let last=performance.now(),lastPal=null;
 // any sub-menu open (Options, Pouch, a die/charm/machine card, the main menu) freezes the game clock; closing it resumes
 const panelEl=$('#panel'),optOpen=()=>panelEl.classList.contains('open');
-const isPaused=()=>optOpen()||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||menuOpen;
+const isPaused=()=>optOpen()||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||menuOpen||tutBlock();
 function closeOpt(){panelEl.classList.remove('open');$('#optBtn').setAttribute('aria-expanded','false')}
 // ---------- CRT post-processing: bloom + a little colour fringing on the board, via WebGL ----------
 // each frame the 2D canvas is uploaded as a texture; bright parts are blurred at quarter size and added back on top
@@ -2043,7 +2149,7 @@ function frame(now){
   if(overDelay>=0){overDelay-=raw;if(overDelay<0)openOver()}
   if(lvDelay>=0){lvDelay-=raw;if(lvDelay<0)openLevel()}
   if(goHold>0)goHold-=raw;
-  refreshGo();
+  refreshGo();tutTick(now);
   musicTick();
   if(!goHidden&&!inserting&&!sw&&!isPaused()){idleT+=raw;if(idleT>IDLE_HINT&&!go.classList.contains('idle'))go.classList.add('idle')}else{idleT=0;go.classList.remove('idle')}
   draw();if(crtOn)crtRender();
@@ -2152,22 +2258,25 @@ function closeInst(){instDlg.classList.remove('open')}
 $('#instClose').addEventListener('click',closeInst);$('#instLater').addEventListener('click',closeInst);instDlg.addEventListener('click',e=>{if(e.target===instDlg)closeInst()});
 // asked once, on phones, right after the first round of upgrades
 function maybeAskInstall(){let asked=false;try{asked=!!localStorage.getItem('oddsEngine.installAsked')}catch(e){}
-  if(asked||!DEV.mobile||DEV.standalone)return;try{localStorage.setItem('oddsEngine.installAsked','1')}catch(e){}const ask=()=>{if(over||menuOpen)return;if(lvlOpen||lvDelay>=0||busy){setTimeout(ask,800);return}openInst(true)};setTimeout(ask,1100)}
+  if(asked||!DEV.mobile||DEV.standalone)return;try{localStorage.setItem('oddsEngine.installAsked','1')}catch(e){}const ask=()=>{if(over||menuOpen)return;if(lvlOpen||lvDelay>=0||busy||tutOn()||tut.show){setTimeout(ask,800);return}openInst(true)};setTimeout(ask,1100)}
 function refreshInstall(){const r=installSteps();$('#mInstall').hidden=!!r.done;$('#mInstSub').textContent=r.native?'one tap':DEV.mobile?'add it to your home screen':'play it in its own window'}
 // main menu: shown when the game opens, and from Options
-const menuEl=$('#menu');let newArm=-1e9;
-function refreshMenu(){const run=S.presses>0;$('#mPlay').innerHTML=run?`CONTINUE<small>level ${S.lv}</small>`:'PLAY';$('#mNew').hidden=!run;$('#mNew').textContent='NEW RUN';newArm=-1e9;
+const menuEl=$('#menu');let newArm=-1e9,howArm=-1e9;
+function refreshMenu(){const run=S.presses>0;$('#mPlay').innerHTML=run?`CONTINUE<small>level ${S.lv}</small>`:'PLAY';$('#mNew').hidden=!run;$('#mNew').textContent='NEW RUN';newArm=-1e9;$('#mHow').innerHTML='HOW TO PLAY<small>a quick guided run</small>';howArm=-1e9;
   $('#mBest').textContent=bestLv>1?`Best run: level ${bestLv}`:'';refreshInstall()}
 function openMenu(){menuOpen=true;refreshMenu();menuEl.classList.add('open');refreshGo();setTimeout(()=>$('#mPlay').focus({preventScroll:true}),30)}
 function closeMenu(){menuOpen=false;menuEl.classList.remove('open');refreshGo()}
 $('#mPlay').addEventListener('click',()=>{audio();sfx.press();closeMenu()});
 $('#mNew').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-newArm>2500){newArm=performance.now();b.innerHTML='NEW RUN<small>tap again: this run will be lost</small>';return}audio();newRun();closeMenu()});
 $('#mInstall').addEventListener('click',()=>{audio();sfx.press();openInst(false)});
+// How to play: the guided run on a fresh run (a run in progress asks for a second tap first)
+$('#mHow').addEventListener('click',e=>{const b=e.currentTarget;if(S.presses>0&&performance.now()-howArm>2500){howArm=performance.now();b.innerHTML='HOW TO PLAY<small>tap again: this run will be lost</small>';return}
+  audio();if(S.presses>0)newRun();else sfx.press();tutStart(0);closeMenu()});
 $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$('#optBtn').setAttribute('aria-expanded','false');openMenu()});
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261129193906';let updShown=false,updDismissed='';
+const BUILD='20261130055920';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2198,6 +2307,7 @@ addEventListener('keydown',e=>{
   if(optOpen()&&(e.code==='Escape'||e.code==='Space'||e.code==='Enter')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))){e.preventDefault();closeOpt();return}
   if(instDlg.classList.contains('open')){if(e.code==='Escape')closeInst();return}
   if(menuOpen)return;
+  if(tutBlock()&&!dieDlg.classList.contains('open')&&!pouchDlg.classList.contains('open')){if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();if(!e.repeat&&performance.now()-tut.t0>350){sfx.press();tutNext()}}return}
   if(dieDlg.classList.contains('open')){if(e.code==='Escape')closeDie();return}
   if(pouchDlg.classList.contains('open')){if(e.code==='Escape'||e.code==='KeyP')pouchDlg.classList.remove('open');return}
   if(e.code==='KeyP'&&!lvlOpen&&!over){openPouch();return}
