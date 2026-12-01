@@ -562,7 +562,7 @@ const COINS={
   magnet:{name:'Magnet coin',col:'#00b7f0',desc:'Heads: tails next to it flip again'},
   crown:{name:'Crown coin',col:'#ff0d7e',desc:'Heads, and 2+ coins next to it all heads: pays 10×'},
   mirror:{name:'Mirror coin',col:'#b2a2ff',desc:'Copies the coin its arrow points at'},
-  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>{const b=S.chompV.filter(v=>v>0);return`Heads: eats tails next to it. Each bite: +1 to that coin, for good${b.length?` (yours: ${b.map(v=>'+'+fmt(v)).join(', ')})`:''}`}},
+  chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>{const b=S.chompV.filter(v=>v>0);return`Heads: eats tails next to it. Each bite: +1 now, and +1 to that coin for good${b.length?` (yours: ${b.map(v=>'+'+fmt(v)).join(', ')})`:''}`}},
   domino:{name:'Domino coin',col:'#f7f0e1',desc:'Heads: tails below it flip again'},
   snow:{name:'Snowball coin',col:'#bfe9ff',desc:()=>`Heads: +${fmt(S.val)} per heads before it`},
   cracked:{name:'Cracked coin',col:'#e3b778',desc:()=>{const v=S.crackV.length?` (cracks: ${S.crackV.map(n=>n+'/3').join(', ')})`:'';return`Heads pays 10×. 3 tails and it breaks${v}`}}};
@@ -1288,7 +1288,8 @@ function chompStep(){const ch=coins.filter(c=>c.type==='chomp'&&c.final&&c.res==
   ch.forEach(c=>{const food=nbrs(c).filter(o=>o.final&&o.res!=='h'&&!o.eaten&&!taken.has(o));if(!food.length)return;any=true;food.forEach(o=>taken.add(o));
     at(t,()=>{c.hl=1;c.j.punch(16).wobble(.5);sfx.fx(1);fxPop(c,'CHOMP!',{ci:4,layers:2});world.shake(.15);
       food.forEach((o,k)=>at(T+.1+k*.14,()=>{o.eaten=true;o.hl=1;o.j.moveTo(c.tx,c.ty);o.j.hide();
-        at(T+.16,()=>{if(c.ck>=0)S.chompV[c.ck]=(S.chompV[c.ck]||0)+1;c.j.punch(12).squash(.3);sfx.heads(k+2);hudJ.punch(3);
+        // each bite counts straight away: +1 for good, and +1 paid this round (so charms like the Magnifying Glass see it too)
+        at(T+.16,()=>{if(c.ck>=0)S.chompV[c.ck]=(S.chompV[c.ck]||0)+1;c.val=(c.val||0)+1;ph.tot+=1;payout(c.tx,c.ty,1,1);c.j.punch(12).squash(.3);sfx.heads(k+2);hudJ.punch(3);
           if(J)world.popText('+1',c.tx+c.r*.9,c.ty-c.r*.6,{size:Math.max(16,Math.min(30,c.r*.6)),ci:i8(),life:.7})})}))});
     t+=.4+food.length*.14});
   if(!any)return false;at(t+.3,endPress);return true}
@@ -2463,7 +2464,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201223647';let updShown=false,updDismissed='';
+const BUILD='20261201234703';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
