@@ -1436,7 +1436,13 @@ const TYPEINFO={
 function openType(t){const q=CT[t],B=$('#dieBody');B.innerHTML='';
   const el=(tg,c,x)=>{const e=document.createElement(tg);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   {const c=$('#dieIco'),g=c.getContext('2d');c.width=c.height=128;g.scale(2,2);const hz=t==='coin'||t==='charm'?false:false,w=44,h=54;g.translate(10,5);
-    const p=new Path2D(cardPath(t,w,h,false));g.save();g.translate(0,6);g.fillStyle=shade(q.col,.62);g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p);g.restore();g.fillStyle=q.col;g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p)}
+    // coins get a real coin: a face-on disc with a hard edge below, a rim ring and a shine (like the play tokens)
+    if(t==='coin'){const cx=w/2,cy=h/2-2,r=24;g.lineWidth=3;g.strokeStyle=th.line;
+      g.beginPath();g.arc(cx,cy+5,r,0,7);g.fillStyle=shade(q.col,.62);g.fill();g.stroke();
+      g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=q.col;g.fill();g.stroke();
+      g.beginPath();g.arc(cx,cy,r*.72,0,7);g.lineWidth=3;g.strokeStyle=shade(q.col,.62);g.stroke();
+      g.save();g.translate(cx-r*.38,cy-r*.52);g.rotate(-.5);g.beginPath();g.ellipse(0,0,r*.3,r*.13,0,0,7);g.fillStyle='rgba(255,255,255,.65)';g.fill();g.restore()}
+    else{const p=new Path2D(cardPath(t,w,h,false));g.save();g.translate(0,6);g.fillStyle=shade(q.col,.62);g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p);g.restore();g.fillStyle=q.col;g.fill(p);g.lineWidth=3;g.strokeStyle=th.line;g.stroke(p)}}
   $('#dieTitle').textContent=q.word==='UPGRADE'?'Upgrades':q.word[0]+q.word.slice(1).toLowerCase()+(t==='part'?'s (machine parts)':'s');
   $('#dieSub').textContent={die:'Roll for coins',charm:'Boost your score',coin:'Live in your pouch',part:'Change the rules',up:'Make the machine better'}[t];
   TYPEINFO[t].forEach(x=>B.appendChild(el('p','note',x)));
@@ -2411,7 +2417,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201173314';let updShown=false,updDismissed='';
+const BUILD='20261201173649';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
