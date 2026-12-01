@@ -2136,8 +2136,10 @@ function draw(){
   const o=world.shakeOffset();ctx.translate(o.x,o.y);
   const tdp=12+(amb()?Math.sin(tA*1.4)*1.5:0),TH=playBot-playTop,bz=9;
   // tray bounce: shift and scale around the tray's centre; the coin-op (a DOM layer) gets the same transform
-  const tby=trayJ.p.y.x,tbs=trayJ.s.x,tcx=W/2,tcy=(playTop+playBot)/2;ctx.save();ctx.translate(tcx,tcy+tby);ctx.scale(2-tbs,tbs);ctx.translate(-tcx,-tcy);
-  {const gw=$('#goWrap'),moving=Math.abs(tby)>.05||Math.abs(tbs-1)>.0005,v=moving?`translate(0px,${tby.toFixed(2)}px) scale(${(2-tbs).toFixed(4)},${tbs.toFixed(4)})`:'';
+  // plus, with ambient motion on, a slow idle bob (about 2.5px) and a faint tilt (about a quarter of a degree) on different periods
+  const ab=amb()?1:0,tby=trayJ.p.y.x+Math.sin(tA*1.85)*2.5*ab,tbr=Math.sin(tA*1.13+1)*.0045*ab,tbs=trayJ.s.x,tcx=W/2,tcy=(playTop+playBot)/2;
+  ctx.save();ctx.translate(tcx,tcy+tby);ctx.rotate(tbr);ctx.scale(2-tbs,tbs);ctx.translate(-tcx,-tcy);
+  {const gw=$('#goWrap'),moving=Math.abs(tby)>.05||Math.abs(tbr)>.0001||Math.abs(tbs-1)>.0005,v=moving?`translate(0px,${tby.toFixed(2)}px) rotate(${tbr.toFixed(5)}rad) scale(${(2-tbs).toFixed(4)},${tbs.toFixed(4)})`:'';
     if(gw.style.transform!==v){gw.style.transformOrigin=`${(tcx-gw.offsetLeft).toFixed(0)}px ${(tcy-gw.offsetTop).toFixed(0)}px`;gw.style.transform=v}}
   chunkBox(ctx,trayX,playTop,trayW,TH,26,tdp,th.bezel,4,th.rim);
   rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.fillStyle=th.tray;ctx.fill();
@@ -2451,7 +2453,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201210822';let updShown=false,updDismissed='';
+const BUILD='20261201211335';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
