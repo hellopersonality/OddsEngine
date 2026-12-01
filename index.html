@@ -1477,7 +1477,7 @@ function showCards(){
     const dst=document.createElement('span');dst.className='dest';dst.innerHTML=svgI(DGLY[t],15)+'→ '+destText(p);
     b.append(band,c,nm,ds,dst);if(p.r)b.insertAdjacentHTML('beforeend',gemSvg(p.r));
     if(p.lvl()>0){const l=document.createElement('span');l.className='lv';l.textContent=p.coin?'own '+p.lvl():'LV '+(p.lvl()+1);b.append(l)}
-    b.addEventListener('click',()=>pick(p));cardsEl.appendChild(b);
+    b.addEventListener('click',()=>pick(p,undefined,b));cardsEl.appendChild(b);
     setTimeout(()=>{sfx.card(i);if(p.r===2)sfx.legend()},i*130+60);
   });
   requestAnimationFrame(()=>{fitAll();shapeCards()});
@@ -1485,16 +1485,16 @@ function showCards(){
   setTimeout(()=>{const f=cardsEl.querySelector('.card');if(f)f.focus({preventScroll:true})},450);
 }
 function openLevel(){
-  lvlOpen=true;go.classList.remove('down');bgKick(W/2,H/2,1,2,true);
+  endExit();lvlOpen=true;go.classList.remove('down');bgKick(W/2,H/2,1,2,true);
   $('#lvTitle').textContent='LEVEL '+(S.lv+1);
   lvlEl.classList.add('open');showCards();dealSub();
   if(tut.i===tIdx('again')&&!tut.show)tut.i=tIdx('pick');if(!tutHook('pick')&&lvChain)tutTip('carry');
 }
-function pick(p,swapIdx){
+function pick(p,swapIdx,el){
   if(!lvlOpen)return;
   if((p.die||p.charm)&&line.length>=S.slots&&swapIdx===undefined){showSwap(p);return}
   if(p.part&&S.parts.length>=PSLOTS&&swapIdx===undefined){showPartSwap(p);return}
-  lvlOpen=false;S.deal=0;lvlEl.classList.remove('open');sfx.buy();goHold=J?1.1:0;hideSwap();tutEvent('pick');maybeAskInstall();
+  lvlOpen=false;S.deal=0;sfx.buy();goHold=J?1.1:0;exitLevel(el||(swapIdx!==undefined?$('#swapNew .prow'):null));tutEvent('pick');maybeAskInstall();
   world.coins=[];const carry=Math.max(0,score.value-need());score.value=score.shown=carry;const wasCalib=calibrating();if(wasCalib)S.budget=BUDGET;S.lv++;S.left=budget();lvChain=carry>=need();
   if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}
   if(S.lv%4===0)S.rerolls++;freePips.clear();
@@ -1519,6 +1519,25 @@ function pick(p,swapIdx){
   if(wasCalib&&!tutOn())setTimeout(()=>{sfx.ping();if(J)world.popText(`${S.budget} PLAYS PER LEVEL FROM NOW ON`,W/2,mid+56,{size:Math.min(26,W/20),layers:2,kick:6,life:2.2,ci:4})},500);
   updateGoLabel();save();
 }
+// leaving the level-up screen: the cards you passed on drop off the bottom of the screen, tumbling, while the one you
+// picked swells, then shrinks away into the board behind; the title, buttons and backdrop fade. The pick itself has
+// already been applied, so its pop-ups show on the board as the screen clears. Skip drops every card.
+let exitAnims=[],exitT=0;
+function endExit(){clearTimeout(exitT);exitT=0;if(!exitAnims.length)return;exitAnims.forEach(a=>a.cancel());exitAnims=[];lvlEl.style.overflow='';lvlEl.classList.remove('open');hideSwap()}
+function exitLevel(picked){endExit();
+  if(!J||matchMedia('(prefers-reduced-motion: reduce)').matches){lvlEl.classList.remove('open');hideSwap();return}
+  lvlEl.style.overflow='hidden';const A=(e,k,o)=>{const a=e.animate(k,Object.assign({fill:'forwards'},o));exitAnims.push(a);return a},H=innerHeight;
+  const swap=!$('#swap').hidden,drop=swap?[...$('#swapRow').children,$('#swapBack')]:[...cardsEl.querySelectorAll('.card'),rerollBtn,$('#skipUp')];
+  drop.filter(e=>e&&e!==picked).forEach((e,i)=>{const r=e.getBoundingClientRect(),dx=(Math.random()-.5)*80,rot=(Math.random()<.5?-1:1)*(18+Math.random()*30);
+    A(e,[{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${dx*.2}px,-22px) rotate(${rot*.15}deg)`,offset:.22},{transform:`translate(${dx}px,${H-r.top+40}px) rotate(${rot}deg)`}],
+      {duration:620,delay:i*55,easing:'cubic-bezier(.45,0,.85,.55)'})});
+  if(picked){const r=picked.getBoundingClientRect(),dy=(coinTop+playBot)/2-(r.top+r.height/2),dx=innerWidth/2-(r.left+r.width/2);
+    A(picked,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate(0,-6px) scale(1.1)',opacity:1,offset:.3},{transform:`translate(${dx}px,${dy}px) scale(.25)`,opacity:0}],
+      {duration:640,delay:80,easing:'cubic-bezier(.5,0,.6,1)'});picked.style.zIndex=3}
+  [$('#lvTitle'),$('.sub'),$('#swapNew .tag')].forEach(e=>{if(e)A(e,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-24px) scale(.9)'}],{duration:320,delay:120,easing:'ease-in'})});
+  A(lvlEl,[{backgroundColor:'rgba(10,10,12,.62)'},{backgroundColor:'rgba(10,10,12,0)'}],{duration:420,delay:300,easing:'ease-out'});
+  setTimeout(()=>sfx.slide&&sfx.slide(),40);
+  exitT=setTimeout(endExit,760)}
 // the swap view: the picked card on its own, so only it and the slots show (the other choices hide)
 function swapNew(p){const n=$('#swapNew');n.innerHTML='';const t=document.createElement('span');t.className='tag';t.textContent='YOUR PICK';
   const r=document.createElement('div');r.className='prow slab';const ic=document.createElement('canvas');iconFor(p.id,ic);const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
@@ -2423,7 +2442,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201173947';let updShown=false,updDismissed='';
+const BUILD='20261201210538';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2486,7 +2505,7 @@ applySkin();
 let resetArm=-1e9;
 $('#tReset').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-resetArm>2500){resetArm=performance.now();b.textContent='Tap again to reset';return}
   b.textContent='Reset save';resetArm=0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
-  lvlOpen=false;lvDelay=-1;lvlEl.classList.remove('open');over=false;overDelay=-1;$('#over').classList.remove('open');
+  endExit();lvlOpen=false;lvDelay=-1;lvlEl.classList.remove('open');over=false;overDelay=-1;$('#over').classList.remove('open');
   S.charms=[];S.lineup=[];clearLine();clearCoins();addDie(true,6);events=[];setBusy(false);save();layout()});
 addEventListener('resize',()=>layout());
 layout(true);
