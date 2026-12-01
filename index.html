@@ -965,8 +965,11 @@ function clearCoins(){coins.forEach(c=>{c.j.hide();fading.push(c)});coins=[]}
 let dropping=false;
 function dropCoins(){if(!J){clearCoins();return}
   coins.forEach(c=>{c.flipping=false;c.fall={x:0,y:0,vx:(Math.random()-.5)*140,vy:-(40+Math.random()*70),a:0,va:(Math.random()<.5?-1:1)*(4+Math.random()*5),wait:Math.random()*.07};fading.push(c)});coins=[]}
-function stepFalls(dt){fading.forEach(c=>{const f=c.fall;if(!f)return;if(f.wait>0){f.wait-=dt;return}
-  f.vy+=3600*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt})}
+// game over: the dice and charms in the slots go the same way, one after another from the left, spinning as they drop
+// behind the coin-op and out of the tray (they stay in the lineup until the next run clears it)
+function dropLine(){if(!J)return;line.forEach((o,i)=>{o.dragging=false;o.fall={x:0,y:0,vx:(Math.random()-.5)*120,vy:-(160+Math.random()*90),a:0,va:(Math.random()<.5?-1:1)*(2.5+Math.random()*3),wait:.05+i*.08}})}
+function stepFalls(dt){fading.concat(line).forEach(c=>{const f=c.fall;if(!f||f.done)return;if(f.wait>0){f.wait-=dt;return}
+  f.vy+=3600*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt;if(c.j.p.y.x+f.y>playBot+(c.size||60)*2)f.done=true})}
 const roll=d=>{const lo=Math.min(d.p.min,d.sides);return lo+Math.floor(Math.random()*(d.sides-lo+1))};
 const anyFace=d=>1+Math.floor(Math.random()*d.sides);
 const nbrs=c=>coins.filter(o=>o!==c&&Math.hypot(o.tx-c.tx,o.ty-c.ty)<(c.cell||999)*1.15);
@@ -991,7 +994,7 @@ function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setIt
   const short=need()-score.value;$('#ovTitle').textContent=short<=Math.max(2,need()*.2)?'SO CLOSE!':'OUT OF PLAYS';
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
   if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(dice.length)addLine(`Your machine: ${line.map(o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides).concat(S.parts.map(id=>PARTS[id].name)).join(' · ')}`);
-  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
+  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');dropLine();fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
 function newRun(){const was=over;$('#over').classList.remove('open');over=false;overDelay=-1;go.classList.remove('over');if(was)goHold=J?.55:0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
   clearLine();clearCoins();addDie(true,6);events=[];busy=false;save();layout();sfx.buy()}
 let goHold=0;
@@ -1732,7 +1735,7 @@ const DIECOL={4:'#ff9300',6:'#ffffff',8:'#00b7f0',10:'#00dc7d',12:'#ff0d7e',20:'
 const DIEINK={12:1,20:1};
 function dieNum(g,txt,x,y,fill,outline,fs){g.fillStyle=fill;if(outline){g.lineWidth=Math.max(2.5,fs*.2);g.strokeStyle='#0a0812';g.lineJoin='round';g.strokeText(txt,x,y)}g.fillText(txt,x,y)}
 function drawDie(d){
-  const j=d.j,t=j.xf(),s=d.size,R=s*.58;if(t.s<.02)return;const step=cycleIndex(),a=J?Math.max(j.motion,d.hl,d.rolling?1:0):0,lw=Math.max(2,s*.06);
+  const j=d.j,t=j.xf(),s=d.size,R=s*.58;if(t.s<.02)return;const F=d.fall;if(F){if(F.done)return;t.x+=F.x;t.y+=F.y;t.r+=F.a}const step=cycleIndex(),a=J&&!F?Math.max(j.motion,d.hl,d.rolling?1:0):0,lw=Math.max(2,s*.06);
   if(cfg.shadow&&a>.02)for(let L=cfg.layers-1;L>=0;L--){const q=j.shadowXf(L,cfg.offset*s/40);ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(q.x,q.y);ctx.rotate(q.r+(d.rolling?d.spin*.8:0));ctx.scale(q.s*(q.sx??1),q.s*(q.sy??1));polyPath(ctx,d.sides,R);ctx.fillStyle=pal(step+j.ci+L*2);ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=th.line;ctx.stroke();ctx.restore()}
   const ang=t.r+(d.rolling?d.spin:0),dep=Math.max(4,s*.16),col=d.fx?FXD[d.fx].col:DIECOL[d.sides],ef=fxFace(d),acc=d.fx?FXD[d.fx].acc:'#0d0a18',P=rotPts(diePts(d.sides,R),ang),clw=Math.max(3,s*.085);
   ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.s*(t.sx??1),t.s*(t.sy??1));
@@ -1748,7 +1751,7 @@ function drawDie(d){
     if(ef)dieNum(ctx,txt,0,y,acc,false,fs);else if(top)dieNum(ctx,txt,0,y,'#ffd400',true,fs);else dieNum(ctx,txt,0,y,DIEINK[d.sides]?'#ffffff':'#0d0a18',!!DIEINK[d.sides],fs)}
   ctx.restore();
   drawBadges(d,t);drawCount(d,t);
-  if(!d.rolling&&d.sides!==6){ctx.font='11px "Archivo Black", sans-serif';ctx.textAlign='center';ctx.fillStyle=th.hint;ctx.fillText('d'+d.sides,d.hx,d.hy+s*.86+4+(d.fx||d.p.reb||d.p.boom||d.p.min>1||d.p.six?Math.max(8,s*.21)+2:0))}
+  if(!d.rolling&&!d.fall&&d.sides!==6){ctx.font='11px "Archivo Black", sans-serif';ctx.textAlign='center';ctx.fillStyle=th.hint;ctx.fillText('d'+d.sides,d.hx,d.hy+s*.86+4+(d.fx||d.p.reb||d.p.boom||d.p.min>1||d.p.six?Math.max(8,s*.21)+2:0))}
 }
 function glyph(g,type,r,dir,coin){
   g.fillStyle='#0d0a18';g.strokeStyle='#0d0a18';g.textAlign='center';g.textBaseline='middle';
@@ -1952,7 +1955,7 @@ function charmFace(g,id,s,c){const q=CH[id],lw=Math.max(2.5,s*.075),dep=Math.max
     g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,f*.06);g.restore()}
   g.restore()}
 function charmIcon(c,id,size){const g=c.getContext('2d');c.width=c.height=size*2;g.scale(2,2);g.translate(size/2,size/2-size*.06);charmFace(g,id,size*.66,charms.find(o=>o.id===id))}
-function drawCharm(c){const j=c.j,t=j.xf(),s=c.size;if(t.s<.02)return;const q=CH[c.id],a=J?Math.max(j.motion,c.hl,c.dragging?1:0):0,step=cycleIndex();
+function drawCharm(c){const j=c.j,t=j.xf(),s=c.size;if(t.s<.02)return;const F=c.fall;if(F){if(F.done)return;t.x+=F.x;t.y+=F.y;t.r+=F.a}const q=CH[c.id],a=J&&!F?Math.max(j.motion,c.hl,c.dragging?1:0):0,step=cycleIndex();
   const L=dieLeftOf(line.indexOf(c));
   if(c.spark>.02&&L&&J){const n=7,x0=L.j.p.x.x,y0=L.j.p.y.x,x1=t.x,y1=t.y,P=[];for(let k=0;k<=n;k++){const u=k/n;P.push([x0+(x1-x0)*u,y0+(y1-y0)*u+(k%n?(k%2?-1:1)*s*.18:0)])}
     ctx.save();ctx.globalAlpha=Math.min(1,c.spark*1.4);ctx.lineJoin='round';ctx.beginPath();P.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineWidth=s*.16;ctx.strokeStyle=th.line;ctx.stroke();ctx.lineWidth=s*.08;ctx.strokeStyle=pal(step+1);ctx.stroke();ctx.restore()}
@@ -2151,9 +2154,9 @@ function draw(){
   rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.fillStyle=th.tray;ctx.fill();
   ctx.save();ctx.clip();drawBgFx(.5);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(trayX,playTop+bz,trayW,11);ctx.restore();
   rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.lineWidth=4;ctx.strokeStyle=th.line;ctx.stroke();
-  drawZones();line.forEach(o=>{if(!o.dragging)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(!c.fall)drawCoin(c)});
+  drawZones();line.forEach(o=>{if(!o.dragging&&!o.fall)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(!c.fall)drawCoin(c)});
   // coins falling at the end of a round stay inside the tray's frame, as if dropping through its floor; the rim is redrawn over them
-  if(fading.some(c=>c.fall)){ctx.save();rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.clip();fading.forEach(c=>{if(c.fall)drawCoin(c)});ctx.restore();
+  if(fading.some(c=>c.fall)||line.some(o=>o.fall&&!o.fall.done)){ctx.save();rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.clip();line.forEach(o=>{if(o.fall)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(c.fall)drawCoin(c)});ctx.restore();
     rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.lineWidth=4;ctx.strokeStyle=th.line;ctx.stroke()}coins.forEach(c=>{if(!tease||c!==tease.c)drawCoin(c)});drawLines();if(tease)drawCoin(tease.c);
   world.drawCoins(ctx);
   ctx.restore();
@@ -2459,7 +2462,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201212606';let updShown=false,updDismissed='';
+const BUILD='20261201223326';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
