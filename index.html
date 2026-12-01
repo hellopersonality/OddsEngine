@@ -995,7 +995,8 @@ function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setIt
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
   if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(dice.length)addLine(`Your machine: ${line.map(o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides).concat(S.parts.map(id=>PARTS[id].name)).join(' · ')}`);
   go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');dropLine();fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
-function newRun(){const was=over;$('#over').classList.remove('open');over=false;overDelay=-1;go.classList.remove('over');if(was)goHold=J?.55:0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
+// play again goes straight to the opening coin-op: it stays where it is (no slide away and back), the game over panel just clears
+function newRun(){$('#over').classList.remove('open');over=false;overDelay=-1;go.classList.remove('over','down');Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
   clearLine();clearCoins();addDie(true,6);events=[];busy=false;save();layout();sfx.buy()}
 let goHold=0;
 function refreshGo(){const h=goHold>0||menuOpen||busy||lvlOpen||lvDelay>=0||overDelay>=0||(!over&&!calibrating()&&S.left<=0);if(h===goHidden)return;goHidden=h;go.classList.toggle('wait',h);if(!h)requestAnimationFrame(dealStickers);
@@ -2462,7 +2463,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201223326';let updShown=false,updDismissed='';
+const BUILD='20261201223647';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
