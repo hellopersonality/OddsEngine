@@ -106,7 +106,9 @@ button{font:inherit;color:var(--ink)}
 .tok.lastT{--tf:#ff2a1a;--te:#a8140a}
 .tok.in{animation:tokIn .42s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes tokIn{0%{translate:0 -260%;opacity:0}40%{opacity:1}100%{translate:0 0}}
-.tokFly{position:fixed;z-index:9;pointer-events:none;margin:0}
+.tokFly{position:fixed;z-index:9;pointer-events:none;margin:0;transform-style:preserve-3d;box-shadow:none}
+/* a flying token is a real 3D coin: thin edge discs stacked behind the face, so its rim shows as it turns edge-on into the slit */
+.tok3{position:absolute;inset:calc(var(--tw)*-.04 - 1px);border-radius:50%;background:var(--te);border:calc(var(--tw)*.025 + 1px) solid var(--line);box-sizing:border-box;pointer-events:none}
 #swap{width:100%;display:grid;gap:14px;justify-items:center}#swap #swapBack{margin-top:10px}#swap[hidden]{display:none}
 #cards[hidden],#reroll[hidden],#skipUp[hidden]{display:none!important}
 #swapNew{width:100%;max-width:420px;display:grid;gap:6px;justify-items:center}#swapNew .tag{font:13px/1 "Archivo Black",sans-serif;letter-spacing:.08em;color:var(--pal)}#swapNew .prow{width:100%;text-align:left}
@@ -847,11 +849,14 @@ function dealStickers(){const box=$('#goStk');if(!box)return;box.innerHTML='';co
 // a token flying across the screen (as a fixed DOM element so it can cross the canvas and the box)
 // the play tokens' size in px (they're the stars of the press, so they're big)
 const tokPx=()=>(parseFloat(go.style.getPropertyValue('--u'))||1)*TOKU;const TOKU=112;
-function flyTok(x0,y0,x1,y1,cls,dur,done,arc=60,tw=tokPx()*.55,slot=false){const t=document.createElement('span');t.className='tok tokFly '+(cls||'');
+// thickness for a flying token: discs in the edge colour behind the face (the back one in the face colour)
+const PERSP='perspective(700px) ';
+function coin3d(f,tw){const n=8,d=tw*.018;for(let k=1;k<=n;k++){const i=document.createElement('i');i.className='tok3';i.style.transform=`translateZ(${(-k*d).toFixed(2)}px)`;if(k===n)i.style.background='var(--tf)';f.appendChild(i)}return f}
+function flyTok(x0,y0,x1,y1,cls,dur,done,arc=60,tw=tokPx()*.55,slot=false){const t=document.createElement('span');t.className='tok tokFly '+(cls||'');coin3d(t,tw);
   t.style.cssText=`--tw:${tw}px;left:${x0-tw/2}px;top:${y0-tw/2}px`;document.body.appendChild(t);
   if(!J||!t.animate){t.remove();done&&done();return}
   const mx=(x1-x0)/2,my=Math.min(0,y1-y0)-arc;
-  const an=t.animate(slot?[{transform:'translate(0,0) scale(1)'},{transform:`translate(${mx}px,${my}px) scale(1.1)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.12,.8)`}]:[{transform:'translate(0,0) rotate(0) scale(1)'},{transform:`translate(${mx}px,${my}px) rotate(-20deg) scale(1.15)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) rotate(80deg) scale(.7)`}],{duration:dur,easing:'cubic-bezier(.3,.6,.4,1)'});
+  const an=t.animate(slot?[{transform:PERSP+'translate(0px,0px) rotateY(0deg) scale(1)'},{transform:PERSP+`translate(${mx}px,${my}px) rotateY(35deg) scale(1.1)`,offset:.45},{transform:PERSP+`translate(${x1-x0}px,${y1-y0}px) rotateY(86deg) scale(.75)`}]:[{transform:PERSP+'translate(0px,0px) rotateY(0deg) rotate(0deg) scale(1)'},{transform:PERSP+`translate(${mx}px,${my}px) rotateY(50deg) rotate(-20deg) scale(1.15)`,offset:.45},{transform:PERSP+`translate(${x1-x0}px,${y1-y0}px) rotateY(160deg) rotate(30deg) scale(.7)`}],{duration:dur,easing:'cubic-bezier(.3,.6,.4,1)'});
   an.onfinish=()=>{t.remove();done&&done()}}
 // tapping the box or the stack: the top token goes into the slot, then the machine runs
 let inserting=false;
@@ -882,7 +887,7 @@ function tryPlay(){if(!canPress())return;audio();inserting=true;go.classList.add
 // swipe: the top token follows the finger; flick it up (or drag it most of the way) and it shoots into the slot, else it drops back
 let sw=null;
 function swipeStart(e){if(!canPress())return false;const top=topTok();if(!top||!J)return false;audio();
-  const r=top.getBoundingClientRect(),f=document.createElement('span');f.className='tok tokFly '+tokCls(top);const tw=r.width;
+  const r=top.getBoundingClientRect(),f=document.createElement('span');f.className='tok tokFly '+tokCls(top);const tw=r.width;coin3d(f,tw);
   f.style.cssText=`--tw:${tw}px;left:${r.left}px;top:${r.top}px`;
   const sp=slitPt();sw={id:e.pointerId,x0:e.clientX,y0:e.clientY,top,f,cx:r.left+r.width/2,cy:r.top+r.height/2,dx:0,dy:0,moved:false,pts:[{y:e.clientY,t:e.timeStamp}],dist:Math.max(40,r.top+r.height/2-sp.y),sx:sp.x,step:0,lt:0};return sw}
 const setSp=p=>{go.style.setProperty('--sp',p.toFixed(3));$('#over').style.setProperty('--sp',p.toFixed(3));go.querySelectorAll('#goArrow i').forEach((c,i)=>c.classList.toggle('on',p>(i+1)/4))};
@@ -890,16 +895,16 @@ const setSp=p=>{go.style.setProperty('--sp',p.toFixed(3));$('#over').style.setPr
 function liftDraw(o,now){const up=Math.min(0,o.dy),dn=Math.max(0,o.dy)*.25,p=Math.max(0,Math.min(1,-up/o.dist));
   // near the slot the token is pulled in: it slides toward the slot's centre and turns edge-on
   const m=Math.max(0,(p-.6)/.4),ex=o.dx*.6*(1-m)+(o.sx-o.cx)*m*.9;
-  o.f.style.transform=`translate(${ex}px,${up+dn}px) rotate(${o.dx*.12*(1-m)}deg) scale(${(1+p*.15)*(1-m*.6)},${1+p*.15})`;
+  o.f.style.transform=PERSP+`translate(${ex}px,${up+dn}px) rotate(${o.dx*.12*(1-m)}deg) rotateY(${(14+p*22+m*48+o.dx*.1).toFixed(1)}deg) scale(${1+p*.15})`;
   if(J){setSp(p);if(now-o.lt>34&&p>.05){o.lt=now;const g=o.f.cloneNode();g.classList.add('tokGhost');g.style.transform=o.f.style.transform;document.body.appendChild(g);const an=g.animate([{opacity:.4},{opacity:0,transform:o.f.style.transform+' scale(.85)'}],{duration:240});an.onfinish=()=>g.remove()}}
   // a ratchet: each step closer to the slot clicks, a little higher each time
   const st=Math.floor(p*6);if(st>o.step){for(let k=o.step+1;k<=st;k++)tone(420+k*130,.03,'square',.03);buzz(4)}o.step=Math.max(o.step,st);return p}
 function liftOn(o){o.moved=true;inserting=true;o.top.classList.add('lift');document.body.appendChild(o.f)}
 // shoot it into the slot (v: upward speed, sets how hard it lands) or drop it back into the cup
 function liftLaunch(o,v){noteHint('swipe');const sp=slitPt(),tx=sp.x-o.cx,ty=sp.y-o.cy,dist=o.cy-sp.y,cur=o.f.style.transform,dur=Math.max(90,Math.min(220,(dist+o.dy)/Math.max(.6,v)));
-  const an=o.f.animate([{transform:cur},{transform:`translate(${tx}px,${ty}px) scale(.12,.8)`}],{duration:dur,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+  const an=o.f.animate([{transform:cur},{transform:PERSP+`translate(${tx}px,${ty}px) rotate(0deg) rotateY(86deg) scale(.75)`}],{duration:dur,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
   an.onfinish=()=>{o.f.remove();setSp(0);tokIn(1+Math.max(0,v-.45)*1.6)}}
-function liftDrop(o){const an=o.f.animate([{transform:o.f.style.transform},{transform:'translate(0,0)'}],{duration:260,easing:'cubic-bezier(.3,1.6,.5,1)',fill:'forwards'});
+function liftDrop(o){const an=o.f.animate([{transform:o.f.style.transform},{transform:PERSP+'translate(0px,0px) rotate(0deg) rotateY(0deg) scale(1)'}],{duration:260,easing:'cubic-bezier(.3,1.6,.5,1)',fill:'forwards'});
   setSp(0);an.onfinish=()=>{o.f.remove();o.top.classList.remove('lift');inserting=false;tone(1100,.04,'triangle',.04);setTimeout(()=>tone(1500,.03,'triangle',.025),50)}}
 function swipeMove(e){if(!sw||e.pointerId!==sw.id)return;sw.dx=e.clientX-sw.x0;sw.dy=e.clientY-sw.y0;sw.pts.push({y:e.clientY,t:e.timeStamp});if(sw.pts.length>6)sw.pts.shift();
   if(!sw.moved&&Math.hypot(sw.dx,sw.dy)>8)liftOn(sw);
@@ -2406,7 +2411,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201172934';let updShown=false,updDismissed='';
+const BUILD='20261201173314';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
