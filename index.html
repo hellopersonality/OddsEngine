@@ -741,7 +741,7 @@ function layout(first){
   // scale the HUD to the device: phones get a tighter, smaller header; notches/home bars are respected
   const pr=getComputedStyle($('#probe'));UI.st=parseFloat(pr.paddingTop)||0;
   UI.k=Math.max(.74,Math.min(1.12,Math.min(W/430,(H-UI.st)/880)));
-  UI.hudY=UI.st+Math.round(46*UI.k)+(W<520?4:0);UI.barY=UI.st+Math.round(100*UI.k);UI.pipY=UI.st+Math.round(128*UI.k);
+  UI.hudY=UI.st+Math.round(46*UI.k)+(W<520?4:0);UI.barY=UI.st+Math.round(100*UI.k);UI.pipY=UI.st+Math.round(134*UI.k);
   const uiH=ui.getBoundingClientRect().height;playTop=UI.st+Math.round(158*UI.k);playBot=H-uiH-30;
   // the tray runs down to just above the Pouch / Options row (its 12px side depth plus a small gap)
   {const pb=$('#pouchBtn').getBoundingClientRect();if(pb.height)playBot=Math.max(playBot,Math.round(pb.top-26))}trayW=Math.min(W-(W<520?20:28),660);trayX=W/2-trayW/2;
@@ -1073,7 +1073,7 @@ function landDie(d,v,mine,spill,seq=[v]){
   if(maxed&&d.p.six)bpulse(d,'sixes');if(d.p.min>1&&v<=d.p.min)bpulse(d,'loaded');
   // free presses cap at MAXPRESS in total; a refund past that is ignored, with a pop-up saying so
   if(maxed&&d.p.reb&&!d.refunded&&S.left>=MAXPRESS){bpulse(d,'rebate');if(J)world.popText('PLAYS FULL',d.hx,d.hy+d.size*.9,{size:18,ci:6,life:.9})}
-  else if(maxed&&d.p.reb&&!d.refunded){d.refunded=true;ph.refunds++;S.left++;freePips.add(S.left-1);freeStamp={i:S.left-1,t:tA};tokFlying++;flyTok(d.hx,d.hy,W/2,UI.pipY+12,'free',520,()=>{tokFlying=Math.max(0,tokFlying-1);tokJ.punch(16).wobble(.5);sfx.ping()},90);bpulse(d,'rebate');updateGoLabel();sfx.ping();barJ.punch(6);if(J)world.popText('FREE ROLL!',d.hx,d.hy+d.size*.9,{size:24,ci:5,layers:2,life:1})}
+  else if(maxed&&d.p.reb&&!d.refunded){d.refunded=true;ph.refunds++;S.left++;freePips.add(S.left-1);freeStamp={i:S.left-1,t:tA};tokFlying++;flyTok(d.hx,d.hy,W/2,playBot-8,'free',520,()=>{tokFlying=Math.max(0,tokFlying-1);trayBump(140,.008);sfx.ping()},90);bpulse(d,'rebate');updateGoLabel();sfx.ping();barJ.punch(6);if(J)world.popText('FREE ROLL!',d.hx,d.hy+d.size*.9,{size:24,ci:5,layers:2,life:1})}
   if(J){world.popText(String(v),d.hx+d.size*.55,d.hy-d.size*.55,{size:Math.max(22,d.size*.55),rise:14,ci:i8()});
     if(v===d.sides&&d.p.six&&seq.length===1)world.popText('+'+d.p.six,d.hx-d.size*.6,d.hy-d.size*.55,{size:Math.max(20,d.size*.45),ci:4})}
   mine.forEach((c,k)=>at(T+.08+k*spill,()=>{spawnCoin(c);if(k%2===0)sfx.spill(k)}));
@@ -2034,7 +2034,7 @@ const statHit=k=>{sj(k).punch(14).wobble(.4)};
 let statHits=[];
 function drawStats(){statHits=[];const L=STATS.filter(q=>q.on());if(!L.length)return;
   const R=Math.round(13*Math.max(.85,UI.k)),y=UI.pipY+R*.7,cal=calibrating(),np=cal?0:Math.max(budget(),S.left),psz=Math.round(16*Math.max(.85,UI.k)),
-    pw=cal?90:np*psz+(np-1)*8,left=trayX+R+6,right=W/2-pw/2-R-8,step=L.length>1?Math.min(R*2+8,Math.max(R*1.1,(right-left)/(L.length-1))):0;
+    step=R*2+8,left=W/2-(L.length-1)*step/2;
   L.forEach((q,i)=>{const j=sj(q.k);j.moveTo(left+i*step,y);const sc=Math.max(0,j.s.x),t=q.txt();
     ctx.save();ctx.translate(j.p.x.x,j.p.y.x);ctx.rotate(j.r.x);ctx.scale(sc,sc);if(q.dim&&q.dim())ctx.globalAlpha=.4;
     chunkBox(ctx,-R,-R*.95,R*2,R*1.8,6,3,q.col,2.5);ctx.fillStyle='#0d0a18';ctx.font=`${Math.round(R*(t.length>2?.72:.9))}px "Archivo Black", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,0,-R*.04);
@@ -2081,22 +2081,32 @@ function drawBgFx(k){
     ctx.restore()});
   ctx.globalAlpha=1;
 }
+// the header bar runs from a solid LEVEL block (this level, big) to a dashed NEXT block (the level you're heading for),
+// so filling the bar reads as travelling to the next level. When the goal is reached the NEXT block lights up
 function drawBar(){
-  const k=UI.k,g=need(),t=barJ.xf(),chip=Math.round(58*k),bw=Math.min(300*k,W-110),bh=Math.max(26,Math.round(32*k)),x0=-bw/2+chip/2+4,p=Math.min(1,score.shown/g),step=cycleIndex(),full=score.value>=g;
+  const k=UI.k,g=need(),t=barJ.xf(),bw=Math.min(330*k,W-40),bh=Math.max(26,Math.round(32*k)),LB=Math.round(bh*1.75),NB=Math.round(bh*1.3),p=Math.min(1,score.shown/g),step=cycleIndex(),full=score.value>=g;
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.r);ctx.scale(t.s*(t.sx??1),t.s*(t.sy??1));
-  // stretch from the chip's left edge: wider by sx, a touch flatter to keep the volume
+  // stretch from the level block's left edge: wider by sx, a touch flatter to keep the volume
   const sx=Math.max(.92,Math.min(1.14,barStr.s.x));ctx.translate(-bw/2,0);ctx.scale(sx,1/Math.sqrt(sx));ctx.translate(bw/2,0);
-  const bx=-bw/2+chip+10,bW=bw-chip-10,dep=Math.round(6*k);
-  chunkBox(ctx,-bw/2,-bh/2,chip,bh,10,dep,J?pal(step+4):'#00dc7d',4);
-  ctx.fillStyle='#0d0a18';ctx.font=`${Math.max(12,Math.round(14*k))}px "Archivo Black", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LV '+S.lv,-bw/2+chip/2,1);
-  chunkBox(ctx,bx,-bh/2,bW,bh,10,dep,th.tray,4,th.rim);
-  ctx.save();rr(ctx,bx,-bh/2,bW,bh,10);ctx.clip();ctx.fillStyle=full&&J?pal(step):th.bar;ctx.fillRect(bx,-bh/2,bW*p,bh);
+  const bx=-bw/2+LB-8,bW=bw-LB-NB+16,dep=Math.round(6*k),lvCol=J?pal(step+4):'#00dc7d';
+  chunkBox(ctx,bx,-bh/2,bW,bh,4,dep,th.tray,4,th.rim);
+  ctx.save();rr(ctx,bx,-bh/2,bW,bh,4);ctx.clip();ctx.fillStyle=full&&J?pal(step):th.bar;ctx.fillRect(bx,-bh/2,bW*p,bh);
   if(p>0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(bx,-bh/2+4,bW*p,5);ctx.fillStyle=th.line;ctx.fillRect(bx+bW*p-2,-bh/2,4,bh)}
   if(amb()&&p>0){const ph=(tA%4)/1.3,sx=bx-30+ph*(bW*p+60);if(ph<=1){ctx.globalAlpha=.22;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(sx,-bh/2);ctx.lineTo(sx+14,-bh/2);ctx.lineTo(sx+4,bh/2);ctx.lineTo(sx-10,bh/2);ctx.closePath();ctx.fill();ctx.globalAlpha=1}}
   ctx.restore();
-  ctx.lineWidth=4;ctx.strokeStyle=th.line;rr(ctx,bx,-bh/2,bW,bh,10);ctx.stroke();
-  const txt=`${fmt(Math.min(score.shown,g))} / ${fmt(g)}`;ctx.lineJoin='round';
+  ctx.lineWidth=4;ctx.strokeStyle=th.line;rr(ctx,bx,-bh/2,bW,bh,4);ctx.stroke();
+  const txt=`${fmt(Math.min(score.shown,g))} / ${fmt(g)}`;ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.max(12,Math.round(14*k))}px "Archivo Black", sans-serif`;
   ctx.lineWidth=5;ctx.strokeStyle=skin==='dark'?'#0a0812':'#ffffff';ctx.strokeText(txt,bx+bW/2,1);ctx.fillStyle=th.ink;ctx.fillText(txt,bx+bW/2,1);
+  // NEXT: dashed and dim while you work towards it; solid, in the bar's colour and bobbing once the goal is reached
+  {const x=bw/2-NB,y=-NB/2,lit=full&&J,b=lit?Math.sin(tA*8)*2:0;
+    if(lit)chunkBox(ctx,x,y+b,NB,NB,10,dep,pal(step),4);
+    else{ctx.fillStyle=skin==='dark'?'#1a1629':'#efe8d8';rr(ctx,x,y,NB,NB,10);ctx.fill();ctx.setLineDash([6,5]);ctx.lineWidth=3;ctx.strokeStyle=skin==='dark'?'#6f6890':'#a49cbb';rr(ctx,x+1.5,y+1.5,NB-3,NB-3,9);ctx.stroke();ctx.setLineDash([])}
+    ctx.fillStyle=lit?'#0d0a18':skin==='dark'?'#8c86a8':'#8a83a3';ctx.font=`700 ${Math.max(7,Math.round(8*k))}px "Space Grotesk", sans-serif`;ctx.fillText('NEXT',x+NB/2,y+b+NB*.24);
+    ctx.font=`${Math.round(NB*.48)}px "Archivo Black", sans-serif`;ctx.fillText(fmt(S.lv+1),x+NB/2,y+b+NB*.62)}
+  // LEVEL: the big solid block this bar starts from
+  {const x=-bw/2,y=-LB/2;chunkBox(ctx,x,y,LB,LB,12,dep,lvCol,4.5);ctx.fillStyle='#0d0a18';
+    ctx.font=`700 ${Math.max(8,Math.round(9*k))}px "Space Grotesk", sans-serif`;ctx.fillText('LEVEL',x+LB/2,y+LB*.22);
+    const n=fmt(S.lv);ctx.font=`${Math.round(LB*(n.length>2?.36:n.length>1?.46:.56))}px "Archivo Black", sans-serif`;ctx.fillText(n,x+LB/2,y+LB*.6)}
   ctx.restore();
 }
 function drawLines(){
@@ -2163,7 +2173,7 @@ function draw(){
   world.drawCoins(ctx);
   ctx.restore();
   line.forEach(o=>{if(o.dragging)o.charm?drawCharm(o):drawDie(o)});
-  drawBar();drawStats();drawTokBadge();drawParts();
+  drawBar();drawStats();drawParts();
   {const sz=Math.min(56*UI.k,W/7),x=hudJ.p.x.x,y=hudJ.p.y.x,h=Math.min(1.6,heat),k=1+.08*h,jt=h>.45?(h-.4)*2.6:0;
     drawFlames(sz);
     if(J&&heat>.3){ctx.save();ctx.font=`${sz}px "Archivo Black", Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.globalAlpha=Math.min(.8,(heat-.3)*1.4);
@@ -2188,7 +2198,7 @@ const elBox=(el,p=6)=>{const r=el.getBoundingClientRect();return r.width?tbox(r.
 const pieceBox=d=>tbox(d.hx-d.size*.72,d.hy-d.size*.72,d.hx+d.size*.72,d.hy+d.size*.85);
 const lineBox=()=>line.length?tjoin(...line.map(pieceBox)):null;
 const coinBox=cs=>{cs=(cs||coins).filter(c=>!c.hidden);if(!cs.length)return null;return tbox(Math.min(...cs.map(c=>c.tx-c.r)),Math.min(...cs.map(c=>c.ty-c.r)),Math.max(...cs.map(c=>c.tx+c.r)),Math.max(...cs.map(c=>c.ty+c.r)),12)};
-const barBox=()=>{const k=UI.k,bw=Math.min(300*k,W-110),bh=Math.max(26,Math.round(32*k)),sz=Math.min(56*k,W/7);return tbox(W/2-bw/2,UI.hudY-sz*.62,W/2+bw/2,UI.barY+bh/2+Math.round(6*k),8)};
+const barBox=()=>{const k=UI.k,bw=Math.min(330*k,W-40),bh=Math.max(26,Math.round(32*k))*1.75,sz=Math.min(56*k,W/7);return tbox(W/2-bw/2,UI.hudY-sz*.62,W/2+bw/2,UI.barY+bh/2+Math.round(6*k),8)};
 const goBox=()=>elBox(goWrap,4);
 // when: 'front' shows once the coin-op front is up and idle, 'hook' is called from the game at that moment, 'chain' follows the step before it
 const TUT=[
@@ -2464,7 +2474,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261201234703';let updShown=false,updDismissed='';
+const BUILD='20261202000442';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
