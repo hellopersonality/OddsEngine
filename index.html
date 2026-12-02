@@ -710,7 +710,7 @@ const hudJ=world.add(new Juicy(200,46,{sk:500,sz:.3}));
 const barJ=world.add(new Juicy(200,98,{sk:500,sz:.35}));
 // the tray's own bounce: p.y is its offset in px (kick its velocity to bump it), s its scale. The coin-op on top moves with it
 const trayJ=world.add(new Juicy(0,0,{k:520,z:.3,sk:520,sz:.28}));
-// the point bar's reaction to points landing: it stretches toward the empty side, anchored at the LV chip
+// the point bar's reaction to points landing: it stretches out from its centre
 // (barStr.s is the horizontal stretch, springing back to 1)
 const barStr=world.add(new Juicy(0,0,{sk:300,sz:.26}));
 function barHit(n=3){if(!J)return;barStr.s.v+=.55+n*.12}
@@ -2086,8 +2086,8 @@ function drawBgFx(k){
 function drawBar(){
   const k=UI.k,g=need(),t=barJ.xf(),bw=Math.min(330*k,W-40),bh=Math.max(26,Math.round(32*k)),LB=Math.round(bh*1.75),NB=LB,p=Math.min(1,score.shown/g),step=cycleIndex(),full=score.value>=g;
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.r);ctx.scale(t.s*(t.sx??1),t.s*(t.sy??1));
-  // stretch from the level block's left edge: wider by sx, a touch flatter to keep the volume
-  const sx=Math.max(.92,Math.min(1.14,barStr.s.x));ctx.translate(-bw/2,0);ctx.scale(sx,1/Math.sqrt(sx));ctx.translate(bw/2,0);
+  // stretch from the centre, out to both sides equally: wider by sx, a touch flatter to keep the volume
+  const sx=Math.max(.92,Math.min(1.14,barStr.s.x));ctx.scale(sx,1/Math.sqrt(sx));
   const bx=-bw/2+LB-8,bW=bw-LB-NB+16,dep=Math.round(6*k),lvCol=J?pal(step+4):'#00dc7d';
   chunkBox(ctx,bx,-bh/2,bW,bh,4,dep,th.tray,4,th.rim);
   ctx.save();rr(ctx,bx,-bh/2,bW,bh,4);ctx.clip();ctx.fillStyle=full&&J?pal(step):th.bar;ctx.fillRect(bx,-bh/2,bW*p,bh);
@@ -2474,7 +2474,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261202000741';let updShown=false,updDismissed='';
+const BUILD='20261202144310';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
