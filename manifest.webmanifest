@@ -1,6 +1,6 @@
 {
-  "name": "Odds Engine",
-  "short_name": "Odds Engine",
+  "name": "Flipnosis",
+  "short_name": "Flipnosis",
   "description": "A coin-and-dice chance machine. One press, a lot happens.",
   "id": "./",
   "start_url": "./",

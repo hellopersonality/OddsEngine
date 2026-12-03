@@ -1,4 +1,4 @@
-// Odds Engine service worker: makes the game installable and playable offline.
+// Flipnosis service worker: makes the game installable and playable offline.
 // Network first for everything, so new builds (and the in-game update banner) always win when online;
 // the cache is only a fallback for when there's no connection.
 const CACHE='odds-engine';

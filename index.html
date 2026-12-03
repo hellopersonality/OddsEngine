@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Odds Engine</title>
+<title>Flipnosis</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f0c1c">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Odds Engine">
+<meta name="apple-mobile-web-app-title" content="Flipnosis">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -305,7 +305,7 @@ html.crt[data-skin=light] #crtFx{background:
 </div></div>
 <div id="menu" role="dialog" aria-modal="true" aria-labelledby="logo"><div id="menuBox">
   <img id="menuIco" src="icon-192.png" alt="">
-  <h1 id="logo">ODDS<span>ENGINE</span></h1>
+  <h1 id="logo">FLIP<span>NOSIS</span></h1>
   <p class="tag">One play. A lot happens.</p>
   <button id="mPlay" class="slab bright mbtn">PLAY</button>
   <button id="mNew" class="slab mbtn sec" hidden>NEW RUN</button>
@@ -314,7 +314,7 @@ html.crt[data-skin=light] #crtFx{background:
   <p class="tag" id="mBest" style="opacity:.75;font-size:13px"></p>
 </div></div>
 <div id="instDlg" role="dialog" aria-modal="true" aria-labelledby="instTitle"><div id="instBox" class="slab">
-  <div class="head"><div style="display:flex;gap:12px;align-items:center;min-width:0"><img src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px;border:3px solid var(--line);flex:none"><div style="min-width:0"><h2 id="instTitle">Install Odds Engine</h2><p class="note" id="instDev"></p></div></div><button id="instClose" class="slab" aria-label="Close">×</button></div>
+  <div class="head"><div style="display:flex;gap:12px;align-items:center;min-width:0"><img src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px;border:3px solid var(--line);flex:none"><div style="min-width:0"><h2 id="instTitle">Install Flipnosis</h2><p class="note" id="instDev"></p></div></div><button id="instClose" class="slab" aria-label="Close">×</button></div>
   <div class="perks"><span>Full screen</span><span>On your home screen</span><span>Plays offline</span></div>
   <div id="instBody" style="display:grid;gap:12px"></div>
   <button id="instLater" class="slab mbtn sec" style="min-height:48px;font-size:17px">Not now</button>
@@ -2478,7 +2478,7 @@ function installSteps(){const d=DEV,b=d.browser,v=d.osv,share=ki(SHARE+' Share')
       alt:[`Some versions show ${ki('Install app')} in the ⋮ menu instead`,`Address bar at the bottom? The ⋮ menu is down there too`]};
     return{steps:['Open the browser menu',`Tap ${ki('Add to home screen')} or ${ki('Install')}`,'Confirm'],alt:[`Can't find it? Open this page in Chrome`]}}
   if(b==='chrome')return{steps:['Click the install icon at the right end of the address bar',`Click ${ki('Install')}`],
-    alt:[`Or open ${ki('⋮')} → ${ki('Cast, save, and share')} → ${ki('Install page as app')}`,`Older Chrome: ${ki('⋮')} → ${ki('Install Odds Engine')}`]};
+    alt:[`Or open ${ki('⋮')} → ${ki('Cast, save, and share')} → ${ki('Install page as app')}`,`Older Chrome: ${ki('⋮')} → ${ki('Install Flipnosis')}`]};
   if(b==='edge')return{steps:['Click the app icon at the right end of the address bar',`Click ${ki('Install')}`],alt:[`Or open ${ki('···')} → ${ki('Apps')} → ${ki('Install this site as an app')}`]};
   if(b==='safari'&&d.os==='mac'){
     if(d.bv&&d.bv<17)return{steps:[],note:`Safari ${d.bv} can't add web apps to the Dock (it needs Safari 17 on macOS Sonoma or later). Update macOS, or use Chrome or Edge.`};
@@ -2519,7 +2519,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261203025831';let updShown=false,updDismissed='';
+const BUILD='20261203040807';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
