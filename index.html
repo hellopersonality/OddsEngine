@@ -1002,6 +1002,19 @@ function hop(o,k=1){if(!J||o.fall)return;o.j.p.y.v-=430*k;o.j.punch(6*k)}
 function keepText(){const e=$('#ovKeep');if(e)e.textContent=keepPick?`KEEPING: ${itemName(keepPick).toUpperCase()}`:'TAP ONE ABOVE TO KEEP IT'}
 function startPick(){keepPick=null;pickHopT=0;keepText();line.forEach((o,i)=>{o.dragging=false;o.fall=null;setTimeout(()=>{if(over)hop(o)},350+i*90)})}
 function pickKeep(o){keepPick=keepPick===o?null:o;sfx.press();if(keepPick){o.j.punch(14).wobble(.4);o.hl=1;hop(o,.6)}keepText()}
+// tapping one at game over opens its card first (like choosing what to swap out), with Keep this / Back at the bottom
+function openKeep(o){if(o.charm)openCharm(o);else openDie(dice.indexOf(o));
+  const B=$('#dieBody'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  [...B.querySelectorAll('.ptitle')].forEach(h=>{if(h.textContent==='HOW CHARMS WORK'){const n=h.nextElementSibling;h.remove();if(n)n.remove()}});
+  // nothing can be moved at game over: drop the drag hints
+  B.querySelectorAll('p').forEach(n=>{const t=n.textContent.replace(/\s*Drag to [^.]*\./,'');if(t!==n.textContent){if(t.trim())n.textContent=t;else n.remove()}});
+  const plain=o.charm?(o.v||0)>0:!!(o.p&&(o.p.boom||o.p.reb||o.p.min>1||o.p.six));
+  B.appendChild(el('h3','ptitle','NEXT RUN'));B.appendChild(el('p','note',plain?(o.charm?'Comes back fresh: what it built up resets.':'Comes back plain: its upgrades stay behind.'):'Starts your next run next to the d6.'));
+  const kept=keepPick===o,row=el('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:6px';
+  const yes=el('button','slab bright',kept?'Don\'t keep':'Keep this'),no=el('button','tog slab','Back');
+  yes.style.cssText='--dp:5px;min-height:46px;padding:8px 16px;background:var(--yellow);font:16px/1 "Archivo Black",sans-serif;cursor:pointer';no.style.cssText='min-height:46px;padding:8px 16px;font-size:15px';
+  yes.addEventListener('click',()=>{closeDie();pickKeep(o)});no.addEventListener('click',()=>{closeDie();sfx.press()});
+  row.append(no,yes);B.appendChild(row);requestAnimationFrame(fitAll);setTimeout(()=>yes.focus(),40)}
 function pickTick(raw){line.forEach(o=>{if(o.fall)return;const up=o===keepPick?o.size*.2:0;o.j.moveTo(o.hx,o.hy-up);if(o===keepPick)o.hl=1});
   if(!keepPick){pickHopT+=raw;if(pickHopT>2.6){pickHopT=0;line.forEach((o,i)=>setTimeout(()=>{if(over&&!keepPick)hop(o,.5)},i*80))}}}
 // the heirloom rosette (top-left of a kept item, for the whole run) and the KEEP sticker on the pick
@@ -1705,7 +1718,10 @@ $('#dieClose').addEventListener('click',closeDie);dieDlg.addEventListener('click
 const itemAt=(x,y)=>line.find(d=>Math.hypot(x-d.j.p.x.x,y-d.j.p.y.x)<d.size*.8);
 // tap a die or charm for its card; press and drag (between plays) to move it along the lineup
 let drag=null;
-cv.addEventListener('pointerdown',e=>{if(over&&!menuOpen){const o=itemAt(e.clientX,e.clientY);if(o&&!o.fall){audio();pickKeep(o)}return}
+// at game over a tap opens the item's card on its click (opening any earlier lets that same tap's click land on the card's backdrop and close it)
+let keepTap=null;
+cv.addEventListener('click',e=>{const k=keepTap;keepTap=null;if(!k||!over||dieDlg.classList.contains('open'))return;if(itemAt(e.clientX,e.clientY)===k){audio();sfx.press();openKeep(k)}});
+cv.addEventListener('pointerdown',e=>{if(over&&!menuOpen){if(dieDlg.classList.contains('open'))return;const o=itemAt(e.clientX,e.clientY);if(o&&!o.fall){keepTap=o;o.j.punch(8)}return}
   if(lvlOpen||over||menuOpen||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open'))return;const o=itemAt(e.clientX,e.clientY);
   if(o){audio();drag={o,x0:e.clientX,y0:e.clientY,moved:false};o.j.punch(6);try{cv.setPointerCapture(e.pointerId)}catch(_){}}
   else if(statAt(e.clientX,e.clientY)){audio();sfx.press();openMachine()}});
@@ -2240,7 +2256,7 @@ const TIPS={
   carry:{block:true,above:true,at:()=>elBox(cardsEl,8),h:()=>'ANOTHER LEVEL UP!',s:()=>'Points past the goal carry over. Enough to beat the next goal = another upgrade.'},
   last:{block:true,at:goBox,h:()=>'LAST TOKEN!',s:()=>'Miss the goal now and the run ends.'}};
 // the keep-one pick at game over: explained the first time it comes up, for every player (also those who skipped the guided run)
-const KEEPTIP={block:true,tip:true,at:()=>lineBox(),h:()=>'KEEP ONE FOR NEXT RUN',s:()=>(touchy?'Tap':'Click')+' a die or charm. You start your next run with it.'};
+const KEEPTIP={block:true,tip:true,at:()=>lineBox(),h:()=>'KEEP ONE FOR NEXT RUN',s:()=>(touchy?'Tap':'Click')+' a die or charm to see it, then keep it. You start your next run with it.'};
 function keepTip(){if(!over||keepPick||tut.show||tutS.seen.includes('keep')||!line.length)return;tutS.seen.push('keep');tutSave();tutOpen(KEEPTIP)}
 const tIdx=id=>TUT.findIndex(s=>s.id===id);
 // set on a pick when the points carried into the new level already beat its goal (another level-up follows straight away)
@@ -2503,7 +2519,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261203024732';let updShown=false,updDismissed='';
+const BUILD='20261203025831';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
