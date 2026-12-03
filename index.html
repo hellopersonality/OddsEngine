@@ -992,7 +992,7 @@ function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setIt
   const short=need()-score.value;$('#ovTitle').textContent=short<=Math.max(2,need()*.2)?'SO CLOSE!':'OUT OF PLAYS';
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
   if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(line.length){const k=document.createElement('span');k.id='ovKeep';sub.appendChild(k)}
-  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');startPick();fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
+  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');startPick();fitAll();setTimeout(keepTip,J?1000:200);if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
 // keep one: at game over the slots stay up and hop; tap a die or charm to keep it (tap again to let it go).
 // The next run starts with the fresh d6 plus that item in its base form (plain die / charm at zero), marked with an heirloom rosette.
 // Everything else drops out of the tray when the token goes in
@@ -2239,6 +2239,9 @@ const TIPS={
   line:{block:true,at:d=>d.b,h:()=>'3 HEADS IN A ROW = BONUS',s:()=>'Across, down or diagonal.'},
   carry:{block:true,above:true,at:()=>elBox(cardsEl,8),h:()=>'ANOTHER LEVEL UP!',s:()=>'Points past the goal carry over. Enough to beat the next goal = another upgrade.'},
   last:{block:true,at:goBox,h:()=>'LAST TOKEN!',s:()=>'Miss the goal now and the run ends.'}};
+// the keep-one pick at game over: explained the first time it comes up, for every player (also those who skipped the guided run)
+const KEEPTIP={block:true,tip:true,at:()=>lineBox(),h:()=>'KEEP ONE FOR NEXT RUN',s:()=>(touchy?'Tap':'Click')+' a die or charm. You start your next run with it.'};
+function keepTip(){if(!over||keepPick||tut.show||tutS.seen.includes('keep')||!line.length)return;tutS.seen.push('keep');tutSave();tutOpen(KEEPTIP)}
 const tIdx=id=>TUT.findIndex(s=>s.id===id);
 // set on a pick when the points carried into the new level already beat its goal (another level-up follows straight away)
 let lvChain=false;
@@ -2277,7 +2280,7 @@ function tutPlace(){const st=tut.show;if(!st)return;let r=st.at(tut.data);
   const y=st.above?(fitA?above:fitB?below:edge):(fitB?below:fitA?above:edge),x=Math.max(14,Math.min(W-bw-14,r.x+r.w/2-bw/2));
   tutBub.style.left=Math.round(x)+'px';tutBub.style.top=Math.round(y)+'px'}
 function tutTick(now){const dt=Math.min(.1,(now-(tut.last||now))/1000);tut.last=now;
-  const hid=menuOpen||optOpen()||over||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||instDlg.classList.contains('open');
+  const hid=menuOpen||optOpen()||(over&&tut.show!==KEEPTIP)||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open')||instDlg.classList.contains('open');
   tutEl.classList.toggle('hide',hid);
   if(tut.show){if(!hid)tutPlace();return}
   if(hid){tut.wait=0;return}
@@ -2500,7 +2503,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261203024341';let updShown=false,updDismissed='';
+const BUILD='20261203024732';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
