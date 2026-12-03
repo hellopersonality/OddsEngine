@@ -260,6 +260,7 @@ html.crt[data-skin=light] #crtFx{background:
 #over .sub{margin-top:calc(var(--u,1)*4px);line-height:1.3}
 #over #again{min-height:calc(var(--u,1)*58px);margin-top:calc(var(--u,1)*4px)}
 #over .sub{color:var(--ink);font-size:calc(var(--u,1)*15px)}
+#ovKeep{display:table;margin:calc(var(--u,1)*6px) auto 0;text-shadow:none;padding:calc(var(--u,1)*5px) calc(var(--u,1)*10px);border:3px solid var(--line);border-radius:9px;background:#ffd400;color:#0a0812;font:calc(var(--u,1)*15px)/1.1 "Archivo Black",sans-serif;letter-spacing:.04em;box-shadow:0 3px 0 var(--line);rotate:-1deg}
 #over .stats{gap:calc(var(--u,1)*8px)}#over .stat{padding:calc(var(--u,1)*10px) 4px}#over .stat span{font-size:calc(var(--u,1)*12px)}
 #again{display:flex;align-items:center;gap:calc(var(--u,1)*14px);min-height:0;padding:calc(var(--u,1)*8px) calc(var(--u,1)*24px) calc(var(--u,1)*8px) calc(var(--u,1)*10px);font-size:calc(var(--u,1)*26px)}
 #againSlit{width:calc(var(--u,1)*34px);height:calc(var(--u,1)*48px);border:4px solid var(--line);border-radius:9px;background:#f7f0e1;box-shadow:inset 0 -4px 0 #d9d0bd,0 0 calc(var(--sp,0)*30px) calc(var(--sp,0)*7px) var(--stripe,#ff0d7e);display:grid;place-items:center;flex:none;scale:calc(1 + var(--sp,0)*.15);transition:scale .08s,box-shadow .08s}
@@ -632,7 +633,7 @@ const S={...FRESH,sides:[],pouch:[...FRESH.pouch],parts:[],fx:[],dp:[],charms:[]
 const newPerks=()=>({boom:0,reb:0,min:1,six:0});
 const hasPart=id=>S.parts.includes(id);
 const score=new CountUp(0);
-const KEY_=KEY;try{const d=JSON.parse(localStorage.getItem(KEY_)||'null');if(d){for(const k in FRESH)if(typeof d[k]==='number')S[k]=d[k];if(Array.isArray(d.sides))S.sides=d.sides.map(Number).filter(v=>SIDES.includes(v));if(Array.isArray(d.pouch))S.pouch=d.pouch.filter(t=>COINS[t]&&t!=='plain');if(Array.isArray(d.parts))S.parts=d.parts.filter(id=>PARTS[id]).slice(0,PSLOTS);if(Array.isArray(d.fx))S.fx=d.fx.map(x=>FXD[x]?x:'');if(Array.isArray(d.charms))S.charms=d.charms.map(c=>c&&c.id==='ladder'?{...c,id:'pair'}:c).filter(c=>c&&CH[c.id]).map(c=>({id:c.id,v:+c.v||0}));if(Array.isArray(d.lineup))S.lineup=d.lineup.filter(k=>k==='c'||k==='d');
+const KEY_=KEY;try{const d=JSON.parse(localStorage.getItem(KEY_)||'null');if(d){for(const k in FRESH)if(typeof d[k]==='number')S[k]=d[k];if(Array.isArray(d.sides))S.sides=d.sides.map(Number).filter(v=>SIDES.includes(v));if(Array.isArray(d.pouch))S.pouch=d.pouch.filter(t=>COINS[t]&&t!=='plain');if(Array.isArray(d.parts))S.parts=d.parts.filter(id=>PARTS[id]).slice(0,PSLOTS);if(Array.isArray(d.fx))S.fx=d.fx.map(x=>FXD[x]?x:'');if(Array.isArray(d.charms))S.charms=d.charms.map(c=>c&&c.id==='ladder'?{...c,id:'pair'}:c).filter(c=>c&&CH[c.id]).map(c=>({id:c.id,v:+c.v||0}));if(Array.isArray(d.lineup))S.lineup=d.lineup.filter(k=>k==='c'||k==='d');if(Array.isArray(d.lineH))S.lineH=d.lineH;
   // older saves had shared die upgrades: every die owned then keeps them
   S.dp=Array.isArray(d.dp)?d.dp.map(o=>({boom:+o.boom||0,reb:+o.reb?1:0,min:Math.max(1,+o.min||1),six:+o.six||0})):(d.sides||[]).map(()=>({boom:+d.boom||0,reb:+d.rebate?1:0,min:Math.max(1,+d.minFace||1),six:+d.sixes||0}));score.value=score.shown=+d.score||0;
   // older saves shared one bite count across all Chomp coins: each keeps that much
@@ -719,13 +720,13 @@ const at=(t,fn)=>events.push({t,fn});
 
 // the lineup: dice and charms in slot order, left to right. dice/charms are views of it; S mirrors it for saving
 function relink(){dice=line.filter(o=>!o.charm);charms=line.filter(o=>o.charm);S.dice=dice.length;S.sides=dice.map(d=>d.sides);S.fx=dice.map(d=>d.fx||'');S.dp=dice.map(d=>d.p);
-  S.charms=charms.map(c=>({id:c.id,v:c.v||0}));S.lineup=line.map(o=>o.charm?'c':'d')}
+  S.charms=charms.map(c=>({id:c.id,v:c.v||0}));S.lineup=line.map(o=>o.charm?'c':'d');S.lineH=line.map(o=>o.heir?1:0)}
 function makeDie(popIn,sides=6,fx='',p=newPerks()){const j=world.add(new Juicy(innerWidth/2,playTop+40,{from:popIn?0:1,k:520,z:.33}));return{j,sides,fx,p,face:sides,rolling:false,ft:0,t0:0,lt:1,hl:popIn?1:0,size:44,hx:0,hy:0}}
 function makeCharm(id,v=0,popIn){const j=world.add(new Juicy(innerWidth/2,playTop+40,{from:popIn?0:1,k:520,z:.33}));return{charm:true,id,v,j,hl:popIn?1:0,spark:0,size:44,hx:0,hy:0}}
 function addDie(popIn,sides=6,fx='',p=newPerks()){line.push(makeDie(popIn,sides,fx,p));relink()}
 function clearLine(){line.forEach(o=>world.items.delete(o.j));line=[];relink()}
 {const ds=S.sides.map((v,i)=>makeDie(false,v,S.fx[i],S.dp[i])),cs=S.charms.map(c=>makeCharm(c.id,c.v));
-  for(const k of S.lineup){const o=k==='c'?cs.shift():ds.shift();if(o)line.push(o)}line.push(...ds,...cs);relink()}
+  for(const k of S.lineup){const o=k==='c'?cs.shift():ds.shift();if(o)line.push(o)}line.push(...ds,...cs);const H=S.lineH||[];line.forEach((o,i)=>o.heir=!!H[i]);relink()}
 const totJ=world.add(new Juicy(200,300,{sk:500,sz:.3}));
 
 function coinSlots(n){
@@ -965,10 +966,7 @@ function clearCoins(){coins.forEach(c=>{c.j.hide();fading.push(c)});coins=[]}
 let dropping=false;
 function dropCoins(){if(!J){clearCoins();return}
   coins.forEach(c=>{c.flipping=false;c.fall={x:0,y:0,vx:(Math.random()-.5)*140,vy:-(40+Math.random()*70),a:0,va:(Math.random()<.5?-1:1)*(4+Math.random()*5),wait:Math.random()*.07};fading.push(c)});coins=[]}
-// game over: the dice and charms in the slots go the same way, one after another from the left, spinning as they drop
-// behind the coin-op and out of the tray (they stay in the lineup until the next run clears it)
-function dropLine(){if(!J)return;line.forEach((o,i)=>{o.dragging=false;o.fall={x:0,y:0,vx:(Math.random()-.5)*120,vy:-(160+Math.random()*90),a:0,va:(Math.random()<.5?-1:1)*(2.5+Math.random()*3),wait:.05+i*.08}})}
-function stepFalls(dt){fading.concat(line).forEach(c=>{const f=c.fall;if(!f||f.done)return;if(f.wait>0){f.wait-=dt;return}
+function stepFalls(dt){fading.concat(line,oldLine).forEach(c=>{const f=c.fall;if(!f||f.done)return;if(f.wait>0){f.wait-=dt;return}
   f.vy+=3600*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt;if(c.j.p.y.x+f.y>playBot+(c.size||60)*2)f.done=true})}
 const roll=d=>{const lo=Math.min(d.p.min,d.sides);return lo+Math.floor(Math.random()*(d.sides-lo+1))};
 const anyFace=d=>1+Math.floor(Math.random()*d.sides);
@@ -993,11 +991,35 @@ addEventListener('resize',()=>{if(over||lvlOpen){fitAll();shapeCards()}});
 function openOver(){over=true;if(S.lv>bestLv){bestLv=S.lv;try{localStorage.setItem('oddsEngine.bestLv',bestLv)}catch(e){}}$('#stLv').textContent=S.lv;$('#stBest').textContent='+'+fmt(S.best);$('#stRecord').textContent=bestLv;
   const short=need()-score.value;$('#ovTitle').textContent=short<=Math.max(2,need()*.2)?'SO CLOSE!':'OUT OF PLAYS';
   const sub=$('#ovSub');sub.textContent='';const addLine=t=>{const e=document.createElement('span');e.textContent=t;sub.appendChild(e)};
-  if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(dice.length)addLine(`Your machine: ${line.map(o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides).concat(S.parts.map(id=>PARTS[id].name)).join(' · ')}`);
-  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');dropLine();fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
+  if(short<=Math.max(2,need()*.2))addLine(`Just ${fmt(short)} short of level ${S.lv+1}.`);if(line.length){const k=document.createElement('span');k.id='ovKeep';sub.appendChild(k)}
+  go.classList.add('over');updateGoLabel();layout();$('#over').classList.add('open');startPick();fitAll();if(!touchy)setTimeout(()=>$('#again').focus({preventScroll:true}),50)}
+// keep one: at game over the slots stay up and hop; tap a die or charm to keep it (tap again to let it go).
+// The next run starts with the fresh d6 plus that item in its base form (plain die / charm at zero), marked with an heirloom rosette.
+// Everything else drops out of the tray when the token goes in
+let keepPick=null,oldLine=[],pickHopT=0;
+const itemName=o=>o.charm?CH[o.id].name:o.fx?FXD[o.fx].name:'d'+o.sides;
+function hop(o,k=1){if(!J||o.fall)return;o.j.p.y.v-=430*k;o.j.punch(6*k)}
+function keepText(){const e=$('#ovKeep');if(e)e.textContent=keepPick?`KEEPING: ${itemName(keepPick).toUpperCase()}`:'TAP ONE ABOVE TO KEEP IT'}
+function startPick(){keepPick=null;pickHopT=0;keepText();line.forEach((o,i)=>{o.dragging=false;o.fall=null;setTimeout(()=>{if(over)hop(o)},350+i*90)})}
+function pickKeep(o){keepPick=keepPick===o?null:o;sfx.press();if(keepPick){o.j.punch(14).wobble(.4);o.hl=1;hop(o,.6)}keepText()}
+function pickTick(raw){line.forEach(o=>{if(o.fall)return;const up=o===keepPick?o.size*.2:0;o.j.moveTo(o.hx,o.hy-up);if(o===keepPick)o.hl=1});
+  if(!keepPick){pickHopT+=raw;if(pickHopT>2.6){pickHopT=0;line.forEach((o,i)=>setTimeout(()=>{if(over&&!keepPick)hop(o,.5)},i*80))}}}
+// the heirloom rosette (top-left of a kept item, for the whole run) and the KEEP sticker on the pick
+function drawKeep(){line.forEach(o=>{if(!o.heir||o.fall||o.dragging)return;const t=o.j.xf();if(t.s<.05)return;const r=Math.max(8,o.size*.21);
+    ctx.save();ctx.translate(t.x-o.size*.6,t.y-o.size*.58);ctx.scale(t.s,t.s);ctx.lineJoin='round';ctx.lineWidth=Math.max(2,r*.28);ctx.strokeStyle=th.line;
+    ctx.fillStyle='#ff0d7e';[-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*r*.2,0);ctx.lineTo(sd*r*.85,r*1.6);ctx.lineTo(sd*r*.35,r*1.3);ctx.lineTo(sd*r*.05,r*1.7);ctx.closePath();ctx.fill();ctx.stroke()});
+    ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#ffd400';ctx.fill();ctx.stroke();
+    ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.28:r*.62;ctx.lineTo(Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath();ctx.fillStyle='#0a0812';ctx.fill();ctx.restore()});
+  if(!over||!keepPick||keepPick.fall)return;const o=keepPick,t=o.j.xf(),fs=Math.max(12,Math.round(o.size*.3));
+  ctx.save();ctx.translate(t.x,t.y-o.size*.78+Math.sin(tA*6)*2);ctx.rotate(-.08);ctx.font=`${fs}px "Archivo Black", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText('KEEP').width+fs*.9,h=fs*1.45;ctx.fillStyle=th.line;rr(ctx,-w/2+2,-h/2+3,w,h,6);ctx.fill();rr(ctx,-w/2,-h/2,w,h,6);ctx.fillStyle='#ffd400';ctx.fill();
+  ctx.lineWidth=Math.max(2,fs*.16);ctx.strokeStyle=th.line;ctx.stroke();ctx.fillStyle='#0a0812';ctx.fillText('KEEP',0,fs*.06);ctx.restore()}
 // play again goes straight to the opening coin-op: it stays where it is (no slide away and back), the game over panel just clears
 function newRun(){$('#over').classList.remove('open');over=false;overDelay=-1;go.classList.remove('over','down');Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];S.charms=[];S.lineup=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
-  clearLine();clearCoins();addDie(true,6);events=[];busy=false;save();layout();sfx.buy()}
+  const kept=keepPick;keepPick=null;line.filter(o=>o!==kept).forEach((o,i)=>{o.dragging=false;if(J){o.fall={x:0,y:0,vx:(Math.random()-.5)*120,vy:-(160+Math.random()*90),a:0,va:(Math.random()<.5?-1:1)*(2.5+Math.random()*3),wait:i*.06};oldLine.push(o)}else world.items.delete(o.j)});line=[];
+  clearCoins();addDie(true,6);
+  if(kept){if(kept.charm){kept.v=0;kept.spark=0}else{kept.p=newPerks();kept.face=kept.sides;kept.cnt=0;kept.landed=false;kept.armed=false;kept.bp=null}kept.heir=true;kept.hl=1;kept.j.punch(14).wobble(.5);line.push(kept);relink()}
+  events=[];busy=false;save();layout();sfx.buy()}
 let goHold=0;
 function refreshGo(){const h=goHold>0||menuOpen||busy||lvlOpen||lvDelay>=0||overDelay>=0||(!over&&!calibrating()&&S.left<=0);if(h===goHidden)return;goHidden=h;go.classList.toggle('wait',h);if(!h)requestAnimationFrame(dealStickers);
   if(!h){go.classList.remove('ready');void go.offsetWidth;go.classList.add('ready');sfx.ready()}else go.classList.remove('down')}
@@ -1683,7 +1705,8 @@ $('#dieClose').addEventListener('click',closeDie);dieDlg.addEventListener('click
 const itemAt=(x,y)=>line.find(d=>Math.hypot(x-d.j.p.x.x,y-d.j.p.y.x)<d.size*.8);
 // tap a die or charm for its card; press and drag (between plays) to move it along the lineup
 let drag=null;
-cv.addEventListener('pointerdown',e=>{if(lvlOpen||over||menuOpen||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open'))return;const o=itemAt(e.clientX,e.clientY);
+cv.addEventListener('pointerdown',e=>{if(over&&!menuOpen){const o=itemAt(e.clientX,e.clientY);if(o&&!o.fall){audio();pickKeep(o)}return}
+  if(lvlOpen||over||menuOpen||pouchDlg.classList.contains('open')||dieDlg.classList.contains('open'))return;const o=itemAt(e.clientX,e.clientY);
   if(o){audio();drag={o,x0:e.clientX,y0:e.clientY,moved:false};o.j.punch(6);try{cv.setPointerCapture(e.pointerId)}catch(_){}}
   else if(statAt(e.clientX,e.clientY)){audio();sfx.press();openMachine()}});
 cv.addEventListener('pointermove',e=>{
@@ -1693,7 +1716,7 @@ cv.addEventListener('pointermove',e=>{
       const xs=line.map(d=>d.hx);let k=0,b=1e9;xs.forEach((x,i)=>{const dd=Math.abs(e.clientX-x);if(dd<b){b=dd;k=i}});
       const i=line.indexOf(o);if(k!==i){line.splice(i,1);line.splice(k,0,o);layout();sfx.slide()}}
     cv.style.cursor=drag.moved?'grabbing':'pointer';return}
-  cv.style.cursor=itemAt(e.clientX,e.clientY)?(busy?'pointer':'grab'):statAt(e.clientX,e.clientY)?'pointer':''});
+  cv.style.cursor=itemAt(e.clientX,e.clientY)?(busy||over?'pointer':'grab'):statAt(e.clientX,e.clientY)?'pointer':''});
 const endDrag=e=>{if(!drag)return;const{o,moved}=drag;drag=null;
   if(moved){o.dragging=false;o.j.s.t=1;relink();S.dragged=1;layout();o.j.punch(12);sfx.land(false);save()}
   else if(e&&e.type==='pointerup'){sfx.press();if(o.charm)openCharm(o);else openDie(dice.indexOf(o))}};
@@ -2168,7 +2191,8 @@ function draw(){
   rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.lineWidth=4;ctx.strokeStyle=th.line;ctx.stroke();
   drawZones();line.forEach(o=>{if(!o.dragging&&!o.fall)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(!c.fall)drawCoin(c)});
   // coins falling at the end of a round stay inside the tray's frame, as if dropping through its floor; the rim is redrawn over them
-  if(fading.some(c=>c.fall)||line.some(o=>o.fall&&!o.fall.done)){ctx.save();rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.clip();line.forEach(o=>{if(o.fall)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(c.fall)drawCoin(c)});ctx.restore();
+  drawKeep();
+  if(fading.some(c=>c.fall)||line.some(o=>o.fall&&!o.fall.done)||oldLine.length){ctx.save();rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.clip();line.concat(oldLine).forEach(o=>{if(o.fall)o.charm?drawCharm(o):drawDie(o)});fading.forEach(c=>{if(c.fall)drawCoin(c)});ctx.restore();
     rr(ctx,trayX+bz,playTop+bz,trayW-bz*2,TH-bz*2,18);ctx.lineWidth=4;ctx.strokeStyle=th.line;ctx.stroke()}coins.forEach(c=>{if(!tease||c!==tease.c)drawCoin(c)});drawLines();if(tease)drawCoin(tease.c);
   world.drawCoins(ctx);
   ctx.restore();
@@ -2345,6 +2369,8 @@ function frame(now){
   if(!lvlOpen&&lvDelay<0&&!over&&overDelay<0&&!busy&&!calibrating()&&S.left<=0&&!world.coins.some(c=>c.fly)&&score.value<need()){
     overDelay=.6;sfx.over();if(J){world.popText('OUT OF PLAYS',W/2,(coinTop+playBot)/2,{size:Math.min(46,W/9),layers:3,kick:8,life:1});world.shake(.5)}}
   if(overDelay>=0){overDelay-=raw;if(overDelay<0)openOver()}
+  if(over)pickTick(raw);
+  if(oldLine.length)oldLine=oldLine.filter(o=>{if(o.fall&&!o.fall.done)return true;world.items.delete(o.j);return false});
   if(lvDelay>=0){lvDelay-=raw;if(lvDelay<0)openLevel()}
   if(goHold>0)goHold-=raw;
   refreshGo();tutTick(now);
@@ -2474,7 +2500,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261203022629';let updShown=false,updDismissed='';
+const BUILD='20261203024341';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2537,7 +2563,7 @@ applySkin();
 let resetArm=-1e9;
 $('#tReset').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-resetArm>2500){resetArm=performance.now();b.textContent='Tap again to reset';return}
   b.textContent='Reset save';resetArm=0;Object.assign(S,FRESH);S.sides=[];S.pouch=[...FRESH.pouch];S.chompV=[];S.crackV=[];S.parts=[];S.fx=[];S.dp=[];freePips.clear();bag=[];pouchBump();score.value=score.shown=0;world.coins=[];
-  endExit();lvlOpen=false;lvDelay=-1;lvlEl.classList.remove('open');over=false;overDelay=-1;$('#over').classList.remove('open');
+  endExit();keepPick=null;lvlOpen=false;lvDelay=-1;lvlEl.classList.remove('open');over=false;overDelay=-1;$('#over').classList.remove('open');
   S.charms=[];S.lineup=[];clearLine();clearCoins();addDie(true,6);events=[];setBusy(false);save();layout()});
 addEventListener('resize',()=>layout());
 layout(true);
