@@ -563,7 +563,7 @@ const COINS={
   crown:{name:'Crown coin',col:'#ff0d7e',desc:'Heads, and 2+ coins next to it all heads: pays 10×'},
   mirror:{name:'Mirror coin',col:'#b2a2ff',desc:'Copies the coin its arrow points at'},
   chomp:{name:'Chomp coin',col:'#c6f432',desc:()=>{const b=S.chompV.filter(v=>v>0);return`Heads: eats tails next to it. Each bite: +1 now, and +1 to that coin for good${b.length?` (yours: ${b.map(v=>'+'+fmt(v)).join(', ')})`:''}`}},
-  domino:{name:'Domino coin',col:'#f7f0e1',desc:'Heads: tails below it flip again'},
+  domino:{name:'Domino coin',col:'#f7f0e1',desc:'Heads: tails above and below it flip again'},
   snow:{name:'Snowball coin',col:'#bfe9ff',desc:()=>`Heads: +${fmt(S.val)} per heads before it`},
   cracked:{name:'Cracked coin',col:'#e3b778',desc:()=>{const v=S.crackV.length?` (cracks: ${S.crackV.map(n=>n+'/3').join(', ')})`:'';return`Heads pays 10×. 3 tails and it breaks${v}`}}};
 // coin descriptions can be live (Chomp shows how much it has eaten)
@@ -1268,11 +1268,11 @@ function runFx(c){
     if(!tl.length){fxPop(c,'nothing to pull',{size:16,ci:6});return}
     fxPop(c,'MAGNET!',{ci:5,layers:2});tl.forEach(o=>{o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.res=resFor(o.type);ph.left++;o.j.moveTo((o.tx*2+c.tx)/3,(o.ty*2+c.ty)/3);at(T+.12,()=>{o.j.moveTo(o.tx,o.ty);startFlip(o)})});
   }else if(c.type==='domino'){
-    // every tails below it in its column flips again, top to bottom, like a row of dominoes falling
-    const tl=coins.filter(o=>o.col===c.col&&o.row>c.row&&o.final&&o.res!=='h'&&!o.broken).sort((x,y)=>x.row-y.row);sfx.fx(0);
-    if(!tl.length){fxPop(c,'nothing below',{size:16,ci:6});return}
+    // every tails above and below it in its column flips again, falling outward from the domino in both directions
+    const tl=coins.filter(o=>o.col===c.col&&o.row!==c.row&&o.final&&o.res!=='h'&&!o.broken).sort((x,y)=>Math.abs(x.row-c.row)-Math.abs(y.row-c.row)||x.row-y.row);sfx.fx(0);
+    if(!tl.length){fxPop(c,'nothing to topple',{size:16,ci:6});return}
     fxPop(c,'DOMINO!',{ci:2,layers:2});
-    tl.forEach((o,i)=>{o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.noAgain=true;o.res=resFor(o.type);ph.left++;at(T+.1+i*.12,()=>{o.hl=1;o.j.shove(160);startFlip(o)})});
+    tl.forEach(o=>{o.final=false;o.dim=0;o.face=null;o.copyVal=null;o.noAgain=true;o.res=resFor(o.type);ph.left++;at(T+.1+(Math.abs(o.row-c.row)-1)*.12,()=>{o.hl=1;o.j.shove(160);startFlip(o)})});
   }else if(c.type==='ember'){const h=nb.filter(o=>o.final&&o.res==='h').length,bonus=h*S.val;sfx.fx(1);
     if(!bonus){fxPop(c,'no heads touching',{size:16,ci:6});return}
     ph.tot+=bonus;payout(c.tx,c.ty,bonus,Math.min(6,bonus));fxPop(c,'+'+fmt(bonus)+' EMBER',{ci:1,layers:2});world.shake(.12);
@@ -2474,7 +2474,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261202144310';let updShown=false,updDismissed='';
+const BUILD='20261203022629';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
