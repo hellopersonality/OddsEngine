@@ -56,7 +56,7 @@ button{font:inherit;color:var(--ink)}
 .riv.a{left:12px;top:14px}.riv.b{right:12px;top:14px}.riv.c{left:12px;bottom:14px}.riv.d{right:12px;bottom:14px}
 #goEng{position:relative;margin-top:calc(var(--u)*18px);font:700 calc(var(--u)*12px)/1 "Space Grotesk",sans-serif;letter-spacing:.04em;color:var(--cabHi,#b8a6ff);opacity:.95}
 /* the slot: a big bezel in the colour of the next token (gold, blue refund, red last) around a recessed slit */
-#goSlit{position:relative;margin-top:calc(var(--u)*12px);width:calc(var(--u)*172px);height:calc(var(--u)*200px);box-sizing:border-box;border:5px solid var(--line);border-radius:calc(var(--u)*36px);background:var(--tokF,#ffd400);display:grid;place-items:center;flex:none}
+#goSlit{position:relative;margin-top:calc(var(--u)*30px);width:calc(var(--u)*172px);height:calc(var(--u)*200px);box-sizing:border-box;border:5px solid var(--line);border-radius:calc(var(--u)*36px);background:var(--tokF,#ffd400);display:grid;place-items:center;flex:none}
 #goSlit::before{content:'';width:65%;height:72%;box-sizing:border-box;border:5px solid var(--line);border-radius:calc(var(--u)*24px);background:#1a1629;box-shadow:inset 0 calc(var(--u)*10px) 0 rgba(0,0,0,.55)}
 #goSlit::after{content:'';position:absolute;left:50%;top:50%;width:calc(var(--u)*30px);height:calc(var(--u)*104px);translate:-50% -50%;border-radius:calc(var(--u)*12px);background:#000;box-shadow:0 0 0 calc(var(--u)*4px) var(--tokE,#b38f00),0 0 0 calc(var(--u)*4px + 3px) var(--line)}
 #go.down #goSlit{translate:0 3px}#go.hit #goSlit{animation:hit .2s}
@@ -70,8 +70,7 @@ button{font:inherit;color:var(--ink)}
 .spark{position:fixed;z-index:9;pointer-events:none;border:2px solid var(--line);border-radius:3px}
 #goLbl{margin-top:calc(var(--u)*12px);font:calc(var(--u)*54px)/1 "Archivo Black",Impact,sans-serif;letter-spacing:.02em;color:#f7f0e1;text-shadow:0 4px 0 var(--line)}
 #goLeft{margin-top:calc(var(--u)*10px);padding:4px 10px;border-radius:7px;background:#0a0812;color:var(--yellow);font:700 calc(var(--u)*14px)/1.2 "Space Grotesk",sans-serif;white-space:nowrap}
-#go.last #goLeft{background:#ff1100;color:#fff}
-#go.cal #goLeft{color:#00dc7d}
+#goLeft{visibility:hidden}#go.last #goLeft{visibility:visible;background:#ff1100;color:#fff}
 /* a stamped arrow in the cabinet's metal points from the cup up to the slot; its chevrons light up in turn, bottom to top */
 #goArrow{flex:1;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:calc(var(--u)*2px);margin-bottom:calc(var(--tw)*1.45);min-height:0;overflow:hidden}
 #goArrow i{width:calc(var(--u)*30px);height:calc(var(--u)*30px);border-left:calc(var(--u)*7px) solid var(--cabLo,#260fc0);border-top:calc(var(--u)*7px) solid var(--cabLo,#260fc0);border-radius:4px;rotate:45deg;margin-top:calc(var(--u)*-10px);filter:drop-shadow(1px 1px 0 var(--cabHi,#aea3f8));opacity:.55}
@@ -135,6 +134,7 @@ button{font:inherit;color:var(--ink)}
 #pouchBox h2,#dieBox h2,#instBox h2{margin:0;font:28px/1 "Archivo Black",sans-serif}#pouchBox .note,#dieBox .note,#instBox .note{margin:0;color:var(--muted);font-size:14px}
 .prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px}
 .prow canvas{position:static;width:44px;height:44px}.prow b{display:block;font:16px/1.15 "Archivo Black",sans-serif}.prow small{color:var(--muted);font-size:14px}
+.card small{text-wrap:pretty}
 .prow .n{font:22px/1 "Archivo Black",sans-serif}
 .mbtn{min-height:58px;padding:8px 14px;font:22px/1 "Archivo Black",sans-serif;cursor:pointer;border-radius:16px}.mbtn small{display:block;margin-top:5px;font:700 12px/1.2 "Space Grotesk",sans-serif}.mbtn.sec{background:var(--btn);color:#0a0812}#mPlay{background:#ffd400;color:#0d0a18;--rim:#b89300}#instBody .mbtn{background:#ffd400;color:#0d0a18;--rim:#b89300}
 #menu{position:fixed;inset:0;z-index:7;display:none;place-items:center;padding:20px;background:rgba(10,10,12,.8);overflow:auto}#menu.open{display:grid}
@@ -171,7 +171,7 @@ button{font:inherit;color:var(--ink)}
 @keyframes slam{from{transform:scale(2.2) rotate(-8deg);opacity:0}}
 .sub{margin:-6px 0 0;font-weight:700;color:#f7f0e1;text-shadow:0 0 3px #0a0812,0 0 6px #0a0812,0 2px 0 #0a0812;text-align:center;text-wrap:balance;max-width:34ch}
 .sub span{display:block}
-.sub .deal{display:table;margin:2px auto 8px;padding:4px 12px;border:3px solid #0a0812;border-radius:9px;background:var(--cyan,#00b7f0);color:#0a0812;font:13px/1.2 "Archivo Black",sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #0a0812;animation:slam .45s cubic-bezier(.2,1.7,.4,1)}
+.sub .deal{-webkit-text-stroke:0;text-shadow:none;display:table;margin:2px auto 8px;padding:4px 12px;border:3px solid #0a0812;border-radius:9px;background:var(--cyan,#00b7f0);color:#0a0812;font:13px/1.2 "Archivo Black",sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #0a0812;animation:slam .45s cubic-bezier(.2,1.7,.4,1)}
 .sub .deal.era{background:#ffd400}
 /* 4 or 5 cards: a wider box, cards wrap in centred rows */
 #lvBox.wide{max-width:1180px}
@@ -253,7 +253,7 @@ html.crt[data-skin=light] #crtFx{background:
 /* game over sits on the coin-op front: the panel covers the cabinet down to the coin cup, which holds one token.
    Swipe it up (scroll on desktop, or tap) into the slot on PLAY AGAIN, the same motion as every play, and a new run starts */
 #over{inset:auto;left:0;top:0;width:0;height:0;padding:0;background:none;place-items:stretch;overflow:visible}
-#over #ovBox{max-width:none;width:100%;height:100%;box-sizing:border-box;padding:calc(var(--u,1)*14px) calc(var(--u,1)*12px);align-content:center;gap:calc(var(--u,1)*11px);overflow:auto;border:5px solid var(--line);border-radius:14px;background:var(--surf);box-shadow:0 8px 0 var(--line);animation:ovIn .5s .25s cubic-bezier(.2,1.5,.4,1) both}
+#over #ovBox{max-width:none;width:100%;height:100%;box-sizing:border-box;padding:calc(var(--u,1)*14px) calc(var(--u,1)*12px);align-content:safe center;gap:calc(var(--u,1)*11px);overflow:auto;border:5px solid var(--line);border-radius:14px;background:var(--surf);box-shadow:0 8px 0 var(--line);animation:ovIn .5s .25s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes ovIn{from{transform:translateY(-36px) scale(.9);opacity:0}}
 /* game over title: one line on its plate, sized to the panel so it never wraps and crowds the stats */
 #over #ovBox h2{font-size:min(calc(var(--u,1)*40px),9.4vw);white-space:nowrap;-webkit-text-stroke:6px #0a0812;text-shadow:3px 4px 0 #0a0812;padding:calc(var(--u,1)*4px) calc(var(--u,1)*16px) calc(var(--u,1)*7px);border-width:3px;border-radius:12px;box-shadow:4px 5px 0 var(--pal2);rotate:-1.5deg}
@@ -268,6 +268,10 @@ html.crt[data-skin=light] #crtFx{background:
 #againSlit.flash{animation:slotFlash .38s cubic-bezier(.2,1.6,.4,1)}
 #go.over #goHint{display:block}
 #dieSub:empty{display:none}
+@media(max-width:560px) and (max-height:860px){#lvBox.wide{gap:5px}#lvBox.wide h2{font-size:34px;padding:2px 14px 5px}#lvBox.wide .sub{margin:0;font-size:13px}#lvBox.wide #cards.many{gap:7px}#lvBox.wide .card{padding-top:4px;padding-bottom:4px}#lvBox.wide .card .dest{display:none}#lvBox.wide .card b{font-size:16px}#lvBox.wide .card small{font-size:12px;line-height:1.2}#lvBox.wide .card canvas{width:44px;height:44px}#lvBox.wide .card .band{padding-top:2px;padding-bottom:2px;font-size:10px}#lvBox.wide #reroll,#lvBox.wide #skipUp{min-height:34px;padding-top:4px;padding-bottom:4px}}
+.side #pouchBtn{left:max(10px,env(safe-area-inset-left))}.side #opt{right:max(10px,env(safe-area-inset-right))}
+.side #goLbl{display:none}.side #goSlit{margin-top:8px;height:calc(var(--u)*150px)}.side #goSlit::after{height:calc(var(--u)*76px)}.side #goArrow{display:none}
+@media (orientation:landscape) and (max-height:520px){#lvl{padding:6px}#lvBox.wide #cards.many{flex-wrap:nowrap}#lvBox.wide #cards.many>.card{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px}#lvBox.wide .card .band{font-size:9px;letter-spacing:.02em}#lvBox.wide .card b,#lvBox.wide .card b.fit{white-space:normal}#lvBox{gap:6px}#lvBox h2{font-size:28px;padding:0 14px 4px}#lvBox .sub{margin:0;font-size:12px}#lvBox .sub .deal{margin:0 auto 2px;padding:2px 8px;font-size:11px}#cards{gap:8px}.card{gap:3px;padding-top:5px;padding-bottom:6px}.card .dest{display:none}.card canvas{width:40px;height:40px}.card b{font-size:15px}.card small{font-size:12px;line-height:1.2}.card.t-coin,.card.t-charm{--pt:16px}#reroll,#skipUp{min-height:32px;padding-top:3px;padding-bottom:3px}}
 </style>
 </head>
 <body>
@@ -319,7 +323,7 @@ html.crt[data-skin=light] #crtFx{background:
   <div id="instBody" style="display:grid;gap:12px"></div>
   <button id="instLater" class="slab mbtn sec" style="min-height:48px;font-size:17px">Not now</button>
 </div></div>
-<div id="ui"></div><div id="goWrap"><button id="go" aria-label="Play"><span id="goStripe"></span><span id="goStk" aria-hidden="true"></span><span id="goLip"></span><span class="riv a"></span><span class="riv b"></span><span class="riv c"></span><span class="riv d"></span><span id="goEng">INSERT TOKEN</span><span id="goSlit"></span><span id="goLbl">PLAY</span><span id="goLeft"></span><span id="goArrow" aria-hidden="true"><i></i><i></i><i></i></span><span id="goStack" aria-hidden="true"></span><span id="goHint" aria-hidden="true"><i></i><b>SWIPE OR TAP ↑</b></span></button></div>
+<div id="ui"></div><div id="goWrap"><button id="go" aria-label="Play"><span id="goStripe"></span><span id="goStk" aria-hidden="true"></span><span id="goLip"></span><span class="riv a"></span><span class="riv b"></span><span class="riv c"></span><span class="riv d"></span><span id="goSlit"></span><span id="goLbl">PLAY</span><span id="goLeft">LAST TOKEN</span><span id="goArrow" aria-hidden="true"><i></i><i></i><i></i></span><span id="goStack" aria-hidden="true"></span><span id="goHint" aria-hidden="true"><i></i><b>SWIPE OR TAP ↑</b></span></button></div>
 <div id="lvl" role="dialog" aria-modal="true" aria-labelledby="lvTitle">
   <div id="lvBox">
     <h2 id="lvTitle">LEVEL 2</h2>
@@ -658,8 +662,8 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)cfg.shake=false;
 // ================= upgrade pool (rarity 0 common, 1 rare, 2 legendary) =================
 const pct=()=>Math.round(headsP()*100);
 const POOL=[
-  ...[[6,0],[8,0],[10,1],[12,1],[20,2]].map(([n,r])=>({id:'d'+n,die:n,r,w:.55,max:1,name:'d'+n+' die',lvl:()=>0,
-    desc:()=>`Rolls 1–${n}. Spills that many coins`})),
+  ...[[6,0],[8,0],[10,1],[12,1],[20,2]].map(([n,r])=>({id:'d'+n,die:n,r,w:.55,max:1,name:'d'+n,lvl:()=>0,
+    desc:()=>`Rolls 1–${n} coins`})),
   {id:'lines',r:1,max:3,dice:1,name:'Paylines',lvl:()=>S.lineMult-3,desc:()=>`Lines of 3+ heads pay ×${S.lineMult+1} (was ×${S.lineMult})`},
   {id:'slots',r:2,max:3,dice:1,name:'Bigger table',lvl:()=>S.slots-5,ok:()=>line.length>=S.slots-1,desc:()=>`+1 lineup slot (${S.slots} → ${S.slots+1})`},
   {id:'rebate',r:1,max:1,dice:1,name:'Rebate',lvl:()=>dlv('reb'),desc:()=>'Your dice: a max roll gives you a play back'},
@@ -700,13 +704,20 @@ const UI={k:1,st:0,hudY:48,barY:100,pipY:124};
 let zones=[],W=0,H=0,dpr=1,playTop=130,playBot=400,coinTop=200,trayX=0,trayW=0;
 let line=[],charms=[],dice=[],coins=[],fading=[],events=[],T=0,busy=false,queued=false,holding=false,pending=null,J=true,lvlOpen=false,lvDelay=-1,offersNow=[],menuOpen=false;
 let ph={tot:0,heads:0,n:0,streak:0,lines:[],paid:[],miss:[],paidKeys:new Set()},tease=null,reels=null,coinId=0,reelTick=0;
-const TEASE=1.5;
+const TEASE=1.5,PACE_AT=5;let playT=0;
 // every pop-up is shrunk to fit and nudged inside the screen edges, so no text ever clips on narrow phones
 {const _pop=world.popText.bind(world);world.popText=(text,x,y,o={})=>{
   let size=(o.size??44)*Math.min(1,UI.k*1.08);ctx.font=`${size}px "Archivo Black", Impact, sans-serif`;
-  const pad=size*.3+(o.layers||1)*cfg.offset*size/44+6;let w=ctx.measureText(text).width+pad;const maxW=W-20;
+  const pad=size*.3+(o.layers||1)*cfg.offset*size/44+6;let w=ctx.measureText(text).width+pad;const maxW=size>=26?W*.84:W-20;
   if(w>maxW){size*=maxW/w;w=maxW}x=Math.max(10+w/2,Math.min(W-10-w/2,x));y=Math.max(UI.st+size*.7,y);
-  return _pop(text,x,y,{...o,size})}}
+  y=clearSpot(x,y,w,size);
+  const p=_pop(text,x,y,{...o,size});p.box={x,y,w,h:size*1.1};return p}}
+// the nearest height (up or down from where it was asked for) that no live pop-up is using
+function clearSpot(x,y,w,size){const h=size*1.1,live=world.pops.filter(p=>p.box&&p.age<p.life*.85),
+  hit=yy=>live.find(p=>Math.abs(p.box.x-x)<(p.box.w+w)*.45&&Math.abs(p.box.y-yy)<(p.box.h+h)*.5);
+  if(!hit(y))return y;
+  for(let k=1;k<=12;k++)for(const sg of[1,-1]){const yy=y+sg*k*h*.34;if(yy>UI.st+size*.7&&yy<H-size&&!hit(yy))return yy}
+  return y}
 const hudJ=world.add(new Juicy(200,46,{sk:500,sz:.3}));
 const barJ=world.add(new Juicy(200,98,{sk:500,sz:.35}));
 // the tray's own bounce: p.y is its offset in px (kick its velocity to bump it), s its scale. The coin-op on top moves with it
@@ -744,8 +755,10 @@ function layout(first){
   UI.k=Math.max(.74,Math.min(1.12,Math.min(W/430,(H-UI.st)/880)));
   UI.hudY=UI.st+Math.round(46*UI.k)+(W<520?4:0);UI.barY=UI.st+Math.round(100*UI.k);UI.pipY=UI.st+Math.round(134*UI.k);
   const uiH=ui.getBoundingClientRect().height;playTop=UI.st+Math.round(158*UI.k);playBot=H-uiH-30;
+  const side=W>H&&H<520;document.documentElement.classList.toggle('side',side);
+  if(side){UI.k=.66;UI.hudY=UI.st+22;UI.barY=UI.st+58;UI.pipY=UI.st+82;playTop=UI.st+94}
   // the tray runs down to just above the Pouch / Options row (its 12px side depth plus a small gap)
-  {const pb=$('#pouchBtn').getBoundingClientRect();if(pb.height)playBot=Math.max(playBot,Math.round(pb.top-26))}trayW=Math.min(W-(W<520?20:28),660);trayX=W/2-trayW/2;
+  {const pb=$('#pouchBtn').getBoundingClientRect();if(pb.height)playBot=Math.max(playBot,Math.round(pb.top-26))}trayW=Math.min(W-(side?240:W<520?20:28),660);trayX=W/2-trayW/2;if(side)playBot=H-12;
   hudJ.moveTo(W/2,UI.hudY);barJ.moveTo(W/2,UI.barY);if(first){hudJ.snap(W/2,UI.hudY);barJ.snap(W/2,UI.barY)}
   // dice sit in zones: one socket per randomizer slot, filled left to right, so free slots show without a label
   const n=line.length,z=n?Math.max(S.slots,n):0,avail=trayW-28;
@@ -759,8 +772,7 @@ function layout(first){
   updateGoLabel();placeSwapBack();
 }
 function updateGoLabel(){const l=S.left,c=calibrating();
-  $('#goLbl').textContent=!c&&l===1?'LAST':'PLAY';
-  $('#goLeft').textContent=c?'FREE':l===1?'LAST TOKEN':`${l} LEFT`;go.classList.toggle('last',!c&&l===1);go.classList.toggle('cal',c);renderStack()}
+  go.classList.toggle('last',!c&&l===1);renderStack()}
 // play tokens: a stack beside the coin-op box, one token per play left; refunded ones are blue, the last one red. Level 1 is a bottomless stack
 let stackShown=-1,stackKey='',tokFlying=0;
 // the rack: tokens stand on edge in a trough; the next one (last in the DOM, so topTok finds it) stands in front under the slot,
@@ -782,14 +794,15 @@ function renderStack(){const box=$('#goStack'),c=!over&&calibrating(),n=over?1:c
 const goWrap=$('#goWrap');let stkW=0,stkH=0;
 function placeGo(){const bz=9,x=trayX+bz+5,y=Math.max(coinTop-12,line.length?Math.round(Math.max(...line.map(o=>o.hy+o.size*(!o.charm&&o.sides!==6?1.42:1.12)))+4):0),w=trayW-bz*2-10,h=Math.max(120,playBot-bz-5-y);
   Object.assign(goWrap.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  const u=Math.max(.55,Math.min(1.2,h/600,w/330));go.style.setProperty('--u',u.toFixed(3));go.style.setProperty('--su',Math.max(u,Math.min(1.15,w/560)).toFixed(3));
+  const u=Math.max(.42,Math.min(1.2,h/600,w/330));go.style.setProperty('--u',u.toFixed(3));go.style.setProperty('--su',Math.max(u,Math.min(1.15,w/560)).toFixed(3));
   if(Math.abs(w-stkW)>8||Math.abs(h-stkH)>8){stkW=w;stkH=h;requestAnimationFrame(()=>{renderStack();dealStickers()})}
   placeOver(x,y,w,h,u);
   // how far the hint's ghost token rises: from the cup up to the slot
   requestAnimationFrame(()=>{const sl=$('#goSlit').getBoundingClientRect(),tr=$('#goStack').getBoundingClientRect();go.style.setProperty('--hy',Math.max(60,(tr.bottom-u*(30+TOKU/2))-(sl.top+sl.height*.4))+'px')})}
 // game over: the panel covers the front from the top down to the coin cup (its token stays free to swipe)
 function placeOver(x,y,w,h,u){const ov=$('#over'),cup=u*TOKU*1.5,m=8;
-  Object.assign(ov.style,{left:(x+m)+'px',top:(y+m)+'px',width:(w-m*2)+'px',height:Math.max(160,h-cup-m)+'px'});ov.style.setProperty('--u',Math.max(.7,u).toFixed(3));
+  const oh=Math.max(160,h-cup-m);
+  Object.assign(ov.style,{left:(x+m)+'px',top:(y+m)+'px',width:(w-m*2)+'px',height:oh+'px'});ov.style.setProperty('--u',Math.max(.5,Math.min(Math.max(.7,u),oh/330)).toFixed(3));
   if(over)requestAnimationFrame(()=>{const sl=$('#againSlit').getBoundingClientRect(),tr=$('#goStack').getBoundingClientRect();go.style.setProperty('--hy',Math.max(60,(tr.bottom-u*(30+TOKU/2))-(sl.top+sl.height*.4))+'px')})}
 // the sticker set: every sticker hints at the one action (flick a token up into the slot, push to play) without spelling it out.
 // Drawn in the era's colours (--s1..--s3 accents, --tag) so every era has its own look; outlines, white die-cut edges, hard shadow
@@ -1050,12 +1063,13 @@ function press(){
   }else{
     clearCoins();
     // exploding dice: a max roll rolls again and adds, up to that die's explosion level
-    const seqs=dice.map(d=>{const q=[roll(d)];while(q.length<=d.p.boom&&q[q.length-1]===d.sides)q.push(roll(d));return q}),rolls=seqs.map(q=>q[q.length-1]),
+    const lucky=tutOn()&&S.lv===1&&S.presses===1&&dice.length===1&&!dice[0].fx;
+    const seqs=lucky?[[4]]:dice.map(d=>{const q=[roll(d)];while(q.length<=d.p.boom&&q[q.length-1]===d.sides)q.push(roll(d));return q}),rolls=seqs.map(q=>q[q.length-1]),
       oc=hasPart('overclock')?2:1,counts=seqs.map((q,i)=>(q.reduce((a,b)=>a+b,0)+q.filter(v=>v===dice[i].sides).length*dice[i].p.six)*oc),n=counts.reduce((a,b)=>a+b,0);ph.n=ph.left=n;
     const sum=seqs.reduce((a,q)=>a+q.reduce((x,y)=>x+y,0),0);ph.seven=hasPart('sevens')&&sum>0&&sum%7===0;ph.sum=sum;ph.reelTrig=hasPart('reels')&&new Set(rolls).size<rolls.length;
     const sl=coinSlots(n);let g=0;
     const types=drawPouch(n);
-    const per=dice.map((d,i)=>{const mine=[];for(let k=0;k<counts[i];k++){const s_=sl[g],c=makeCoin(d.hx,d.hy,s_,true);c.cell=s_.cell;setType(c,types[g++]);c.res=resFor(c.type);coins.push(c);mine.push(c)}return mine});
+    const per=dice.map((d,i)=>{const mine=[];for(let k=0;k<counts[i];k++){const s_=sl[g],c=makeCoin(d.hx,d.hy,s_,true);c.cell=s_.cell;setType(c,types[g++]);c.res=resFor(c.type);if(lucky)c.res=k<3?'h':'t';coins.push(c);mine.push(c)}return mine});
     sfx.rattle();
     const spill=Math.max(.012,Math.min(.04,.5/Math.max(1,n))),land=dice.map((d,i)=>ROLL+i*LAND_GAP+(seqs[i].length-1)*BOOM);
     dice.forEach((d,i)=>{
@@ -1149,7 +1163,10 @@ function payLine(l){
   const a=l.cs[0],b=l.cs[l.cs.length-1],mx=(a.tx+b.tx)/2,my=(a.ty+b.ty)/2;
   ph.tot+=bonus;payout(mx,my,bonus,Math.min(10,Math.max(3,bonus)));sfx.line(ph.paid.length);
   l.cs.forEach(o=>{o.hl=1;o.j.punch(9).squash(.2)});hudJ.punch(10);if(S.lineMult>3)statHit('lines');
-  if(J){world.popText('LINE ×'+S.lineMult,mx,my,{size:Math.min(52,W/8),layers:2,kick:8,life:1.2,ci:ph.paid.length*3});world.shake(.3)}
+  if(J){const p=ph.linePop;
+    if(p&&world.pops.includes(p)&&p.age<p.life){p.text=`${ph.lineN} LINES ×${S.lineMult}`;p.age=0;p.j.pop();p.j.punch(14)}
+    else ph.linePop=world.popText('LINE ×'+S.lineMult,mx,my,{size:Math.min(52,W/8),layers:2,kick:8,life:1.2,ci:ph.paid.length*3});
+    world.shake(Math.min(.6,.25+ph.lineN*.08))}
   tutTip('line',{b:coinBox(l.cs)});
   // cascade: queued, not run now. Anything that changes the board waits until every coin on screen has resolved (see endPress)
   const fresh=l.cs.filter(o=>!o.pc);
@@ -1340,21 +1357,23 @@ function endPress(){
   if(!ph.tutH&&tutWants('heads')){if(world.coins.some(c=>c.fly)||score.shown<score.value-.5){at(T+.1,endPress);return}ph.tutH=true;if(tutHook('heads',{h:ph.heads,p:ph.tot},endPress))return}
   const mid=(coinTop+playBot)/2;
   if(!ph.tallied){ph.tallied=true;
+  if(ph.linePop&&ph.tot>0)ph.linePop.age=ph.linePop.life;
   if(J&&!ph.paid.length&&!ph.teased){const near=ph.lines.filter(l=>l.cs.length>=3&&l.cs.filter(o=>o.res!=='h').length===1).slice(0,2);
     near.forEach(l=>{ph.miss.push({l,t:T});const o=l.cs.find(o=>o.res!=='h');o.j.shove(260);world.popText('1 OFF',o.tx,o.ty-o.r,{size:20,ci:1,life:.8})});if(near.length)sfx.miss(true)}
   if(ph.tot>0){
-    const perfect=ph.n>=2&&coins.every(o=>o.final&&o.res==='h');
-    if(perfect){if(S.perf>2)statHit('perf');const bonus=ph.tot*(S.perf-1);payout(W/2,mid,bonus,Math.min(16,Math.max(6,bonus)));ph.tot+=bonus;hudJ.punch(14).shove(400);sfx.perfect();
-      if(J){world.popText('PERFECT ×'+S.perf,W/2,mid,{size:Math.min(64,W/7.5),layers:3,kick:9,life:1.6});world.shake(.6)}}
+    const steps=[],perfect=ph.n>=2&&coins.every(o=>o.final&&o.res==='h');
+    if(perfect)steps.push(()=>{if(S.perf>2)statHit('perf');const bonus=ph.tot*(S.perf-1);payout(W/2,mid,bonus,Math.min(16,Math.max(6,bonus)));ph.tot+=bonus;hudJ.punch(14).shove(400);sfx.perfect();
+      if(J){world.popText('PERFECT ×'+S.perf,W/2,mid,{size:Math.min(64,W/7.5),layers:3,kick:9,life:1.3});world.shake(.6)}});
     else hudJ.punch(8);
-    if(ph.mult!==1){const g=dice.find(d=>d.fx==='gamble'&&d.armed),delta=Math.round(ph.tot*(ph.mult-1));if(g){g.armed=false;g.j.punch(18);bpulse(g,'fx')}
+    if(ph.mult!==1)steps.push(()=>{const g=dice.find(d=>d.fx==='gamble'&&d.armed),delta=Math.round(ph.tot*(ph.mult-1));if(g){g.armed=false;g.j.punch(18);bpulse(g,'fx')}
       if(delta>0)payout(W/2,mid+30,delta,Math.min(16,Math.max(6,delta)));else{score.add(delta);hudJ.punch(10).shove(300)}ph.tot+=delta;
       if(delta>0){sfx.perfect();hudJ.punch(12)}else sfx.drain();
-      if(J){world.popText(ph.mult>1?'GAMBLE ×'+ph.mult:'GAMBLE ½',W/2,mid-40,{size:Math.min(50,W/9),layers:3,kick:9,life:1.4,ci:ph.mult>1?3:1});world.shake(.45)}}
-    if(ph.seven){const bonus=ph.tot;payout(W/2,mid+30,bonus,Math.min(16,Math.max(6,bonus)));ph.tot+=bonus;partHit('sevens',false);sfx.perfect();hudJ.punch(12);
-      if(J){world.popText(`${ph.sum}! LUCKY 7s ×2`,W/2,mid+(perfect?70:0),{size:Math.min(50,W/9),layers:3,kick:9,life:1.6,ci:0});world.shake(.5)}}
-  }
-  if(charms.length&&dice.length){charmSweep();return}}
+      if(J){world.popText(ph.mult>1?'GAMBLE ×'+ph.mult:'GAMBLE ½',W/2,mid,{size:Math.min(50,W/9),layers:3,kick:9,life:1.3,ci:ph.mult>1?3:1});world.shake(.45)}});
+    if(ph.seven)steps.push(()=>{const bonus=ph.tot;payout(W/2,mid+30,bonus,Math.min(16,Math.max(6,bonus)));ph.tot+=bonus;partHit('sevens',false);sfx.perfect();hudJ.punch(12);
+      if(J){world.popText(`LUCKY ${ph.sum}! ×2`,W/2,mid,{size:Math.min(50,W/9),layers:3,kick:9,life:1.3,ci:0});world.shake(.5)}});
+    if(steps.length){let t=T+.05;steps.forEach(f=>{at(t,f);t+=J?.6:0});at(t+.1,endPress);return}
+  }}
+  if(charms.length&&dice.length&&!ph.swept){ph.swept=true;charmSweep();return}
   if(ph.tot>S.best&&ph.tot>0){if(S.presses>3&&J&&ph.n>1)world.popText('NEW BEST!',W/2,mid+48,{size:26,ci:1,life:1.1});S.best=ph.tot}
   const tot=ph.tot;
   if(tot>0&&J&&ph.n>1)world.popText('+'+fmt(tot),W/2,(coinTop+playBot)/2,{size:Math.min(58,W/7),layers:2,kick:6,life:.9,ci:2});
@@ -2218,7 +2237,7 @@ function draw(){
     drawFlames(sz);
     if(J&&heat>.3){ctx.save();ctx.font=`${sz}px "Archivo Black", Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.globalAlpha=Math.min(.8,(heat-.3)*1.4);
       ctx.lineWidth=sz*(.34+.06*Math.sin(tA*18));ctx.strokeStyle=heat>=1?'#ff1100':'#ff9300';ctx.translate(x,y);ctx.scale(k,k);ctx.strokeText(score.text,0,0);ctx.restore()}
-    ctx.save();ctx.translate(x+(Math.random()*2-1)*jt,y+(Math.random()*2-1)*jt);ctx.scale(k,k);ctx.translate(-x,-y);drawSticker(ctx,hudJ,score.text,sz,undefined,scoreLive,false);ctx.restore()}
+    ctx.save();const kk=Math.min(k,(y-4)/(sz*.55*Math.max(1,hudJ.xf().s)));ctx.translate(x+(Math.random()*2-1)*jt,y+(Math.random()*2-1)*jt);ctx.scale(kk,kk);ctx.translate(-x,-y);drawSticker(ctx,hudJ,score.text,sz,undefined,scoreLive,false);ctx.restore()}
   if(ph.sweep&&J)drawSticker(ctx,totJ,'+'+fmt(ph.tot),Math.min(58,W/7));
   world.drawPops(ctx);
   if(optOpen()){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(8,6,16,.55)';ctx.fillRect(0,0,W,H);ctx.font=`${Math.min(46,W/8)}px "Archivo Black", Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -2242,15 +2261,13 @@ const barBox=()=>{const k=UI.k,bw=Math.min(330*k,W-40),bh=Math.max(26,Math.round
 const goBox=()=>elBox(goWrap,4);
 // when: 'front' shows once the coin-op front is up and idle, 'hook' is called from the game at that moment, 'chain' follows the step before it
 const TUT=[
-  {id:'machine',when:'front',block:true,at:()=>dice[0]?pieceBox(dice[0]):lineBox(),h:()=>'THIS IS YOUR MACHINE',s:()=>'It starts with one die.'},
-  {id:'play',when:'front',until:'press',at:goBox,h:()=>touchy?'SWIPE A TOKEN UP':'SCROLL OR CLICK',s:()=>touchy?'Flick it into the slot to play. A tap works too.':'Scroll (or click) to drop a token in the slot.'},
-  {id:'roll',when:'hook',block:true,at:()=>tjoin(dice[0]&&pieceBox(dice[0]),coinBox()),h:d=>dice.length===1?`ROLLED ${d.v} = ${d.n} COIN${d.n===1?'':'S'}`:`${d.n} COINS`,s:()=>'The die says how many coins flip.'},
-  {id:'heads',when:'hook',block:true,at:()=>coinBox(),h:d=>d.h?`${d.h} HEAD${d.h===1?'':'S'} = ${fmt(d.p)} POINT${d.p===1?'':'S'}`:'NO HEADS = NO POINTS',s:d=>!d.h?'Tails score nothing.':d.p>d.h?'Heads score. A line paid extra!':'Heads score. Tails don\'t.'},
-  {id:'bar',when:'chain',block:true,at:barBox,h:()=>'POINTS FILL THE BAR',s:()=>`Reach ${fmt(need())} to beat the level.`},
-  {id:'again',when:'front',until:'press',skip:()=>score.value>=need(),at:goBox,h:()=>'PLAY AGAIN',s:()=>'Keep going until the bar is full.'},
-  {id:'pick',when:'hook',until:'pick',above:true,at:()=>elBox(cardsEl,8),h:()=>'PICK AN UPGRADE',s:()=>'Every level you beat grows your machine.'},
-  {id:'tokens',when:'front',block:true,at:()=>elBox($('#goStack'),4),h:()=>`${budget()} TOKENS PER LEVEL`,s:()=>'Run out before the goal and the run ends.'},
-  {id:'info',when:'chain',block:true,at:lineBox,h:()=>(touchy?'TAP':'CLICK')+' ANYTHING FOR INFO',s:()=>'Now build an insane point machine!'}];
+  {id:'play',when:'front',until:'press',at:goBox,h:()=>touchy?'SWIPE A TOKEN UP':'SCROLL OR CLICK',s:()=>''},
+  {id:'roll',when:'hook',block:true,at:()=>tjoin(dice[0]&&pieceBox(dice[0]),coinBox()),h:d=>dice.length===1?`ROLLED ${d.v} = ${d.n} COIN${d.n===1?'':'S'}`:`${d.n} COINS`,s:()=>''},
+  {id:'heads',when:'hook',block:true,at:()=>tjoin(coinBox(),barBox()),above:true,h:d=>d.h?`${d.h} HEAD${d.h===1?'':'S'} = ${fmt(d.p)} POINT${d.p===1?'':'S'}`:'NO HEADS = NO POINTS',s:()=>`Reach ${fmt(need())} to beat the level.`},
+  {id:'again',when:'front',until:'press',skip:()=>score.value>=need(),at:goBox,h:()=>'PLAY AGAIN',s:()=>'Fill the bar.'},
+  {id:'pick',when:'hook',until:'pick',above:true,at:()=>elBox(cardsEl,8),h:()=>'PICK AN UPGRADE',s:()=>''},
+  {id:'tokens',when:'front',block:true,at:()=>elBox($('#goStack'),4),h:()=>`${budget()} TOKENS PER LEVEL`,s:()=>'Run out and the run ends.'},
+  {id:'info',when:'chain',block:true,at:lineBox,h:()=>(touchy?'TAP':'CLICK')+' ANYTHING FOR INFO',s:()=>''}];
 const TIPS={
   line:{block:true,at:d=>d.b,h:()=>'3 HEADS IN A ROW = BONUS',s:()=>'Across, down or diagonal.'},
   carry:{block:true,above:true,at:()=>elBox(cardsEl,8),h:()=>'ANOTHER LEVEL UP!',s:()=>'Points past the goal carry over. Enough to beat the next goal = another upgrade.'},
@@ -2266,7 +2283,7 @@ const tutOn=()=>tut.i>=0,tutBlock=()=>!!(tut.show&&tut.show.block);
 const tutWants=id=>tut.i>=0&&!tut.show&&TUT[tut.i].id===id;
 function tutStart(at=0){tut.i=at;tut.show=null;tut.cont=null;tut.wait=0;tutS={done:false,tips:true,seen:[],at};tutSave();tutClose()}
 function tutOpen(st,data,cont){const was=tutEl.classList.contains('open');tut.show=st;tut.data=data||{};tut.cont=cont||null;tut.t0=performance.now();
-  $('#tutN').textContent=st.tip?'TIP':`${tut.i+1}/${TUT.length}`;$('#tutH').textContent=st.h(tut.data);$('#tutS').textContent=st.s(tut.data);
+  $('#tutN').textContent=st.tip?'TIP':`${tut.i+1}/${TUT.length}`;$('#tutH').textContent=st.h(tut.data);$('#tutS').textContent=st.s(tut.data);$('#tutS').hidden=!$('#tutS').textContent;
   $('#tutGo').hidden=!st.block;$('#tutGo').textContent=(touchy?'TAP':'CLICK')+' TO CONTINUE ▸';$('#tutSkip').hidden=!!st.tip;
   tutEl.classList.add('open');tutEl.classList.toggle('block',!!st.block);
   tutBub.classList.remove('in');void tutBub.offsetWidth;tutBub.classList.add('in');
@@ -2285,7 +2302,7 @@ function tutHook(id,data,cont){if(tutWants(id)){tutOpen(TUT[tut.i],data,cont);re
 // the player did something: end the first step from here on that waits for it (also if it hadn't shown yet)
 function tutEvent(ev){if(tut.i<0||(tut.show&&tut.show.tip))return;const j=TUT.findIndex((s,k)=>k>=tut.i&&s.until===ev);if(j<0)return;tut.i=j;tut.show=TUT[j];tut.cont=null;tutNext()}
 // one-time tips, only after the guided run has explained points (and only for players who took it)
-function tutTip(id,data){if(tut.show||!tutS.tips||tutS.seen.includes(id)||(tut.i>=0&&tut.i<=tIdx('bar')))return false;
+function tutTip(id,data){if(tut.show||!tutS.tips||tutS.seen.includes(id)||(tut.i>=0&&tut.i<=tIdx('heads')))return false;
   tutS.seen.push(id);if(tutS.seen.length>=Object.keys(TIPS).length)tutS.tips=false;tutSave();tutOpen({...TIPS[id],tip:true},data);return true}
 function tutPlace(){const st=tut.show;if(!st)return;let r=st.at(tut.data);
   if(r){tutHole.classList.remove('none');Object.assign(tutHole.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})}
@@ -2361,7 +2378,8 @@ function crtRender(){if(!crtGL)return;const{gl,c,P,src,fb}=crtGL,w=cv.width,h=cv
 function setCrt(on){if(on&&!crtGL){try{crtGL=crtInit()}catch(e){console.warn('CRT off:',e);crtGL=null}if(!crtGL)on=false}
   crtOn=on;document.documentElement.classList.toggle('crt',on);$('#tCrt').setAttribute('aria-pressed',on?'true':'false');try{localStorage.setItem('oddsEngine.crt',on?'1':'0')}catch(e){}}
 function frame(now){
-  const P=isPaused(),raw=P?0:Math.min(.05,(now-last)/1000);last=now;const dt=raw*cfg.timeScale;T+=dt;
+  const P=isPaused(),raw=P?0:Math.min(.05,(now-last)/1000);last=now;
+  playT=busy&&!tutOn()?playT+raw:0;const pace=1+Math.max(0,Math.min(1,(playT-PACE_AT)/PACE_AT)),dt=raw*cfg.timeScale*pace;T+=dt;
   for(let guard=0;guard<8;guard++){const due=events.filter(e=>e.t<=T);if(!due.length)break;events=events.filter(e=>e.t>T);due.sort((a,b)=>a.t-b.t).forEach(e=>e.fn())}
   charms.forEach(c=>{c.hl=Math.max(0,c.hl-dt*1.8);c.spark=Math.max(0,c.spark-dt*1.6)});
   dice.forEach(d=>{if(d.rolling&&d.windup&&T<d.windup)d.spin=0;else if(d.rolling){const p=Math.min(1,(T-d.t0)/d.lt);d.spin=(d.spin||0)+dt*(1-p)*22;d.ft-=dt;if(d.ft<=0){d.ft=.04+p*p*.16;d.face=anyFace(d);sfx.tumble(p)}}else d.spin=0;d.hl=Math.max(0,d.hl-dt*1.8);if(d.bp)for(const k in d.bp)d.bp[k]=Math.max(0,d.bp[k]-dt*2.2)});
@@ -2374,7 +2392,7 @@ function frame(now){
     coins.forEach((c,i)=>{if(c.flipping||c.hidden||c.tease||(tease&&tease.c===c)||c.pc||reels||c.j.s.t!==1||(busy&&!c.final))return;
       const ph_=tA*2.2-(c.col??i)*.65-(c.row??0)*.45,amp=Math.max(1.6,c.r*.06);c.j.p.y.t=c.ty+Math.sin(ph_)*amp;c.j.r.t=Math.sin(ph_-1.1)*.035});
   }else{hudJ.r.t=0;dice.forEach(d=>{if(!d.rolling)d.j.r.t=0})}
-  world.update(raw,H+200);score.update(dt);stepHeat(raw);stepBg(raw);stepEra(raw);
+  world.update(raw*pace,H+200);score.update(dt);stepHeat(raw);stepBg(raw);stepEra(raw);
   // the score only colour-cycles while points are arriving (and while it is still counting up), then eases back to the calm UI colour
   {const scoring=score.shown<score.value-.5||performance.now()-(score.t||-1e9)<600;scoreLive+=((scoring?1:0)-scoreLive)*Math.min(1,raw*(scoring?14:3))}
   stepFalls(dt);
@@ -2519,7 +2537,7 @@ $('#tMenu').addEventListener('click',()=>{$('#panel').classList.remove('open');$
 openMenu();
 // The live site carries version.json next to index.html. When it no longer matches the BUILD baked into this page,
 // offer a reload (never mid-press). Polls every 2 minutes and whenever the tab comes back to the foreground.
-const BUILD='20261203040807';let updShown=false,updDismissed='';
+const BUILD='20261225022300';let updShown=false,updDismissed='';
 async function checkUpdate(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -2555,7 +2573,7 @@ addEventListener('keydown',e=>{
   if(pouchDlg.classList.contains('open')){if(e.code==='Escape'||e.code==='KeyP')pouchDlg.classList.remove('open');return}
   if(e.code==='KeyP'&&!lvlOpen&&!over){openPouch();return}
   if(over){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)tryPlay()}return}
-  if(lvlOpen){const i={Digit1:0,Digit2:1,Digit3:2}[e.code];if(i!==undefined&&offersNow[i])pick(offersNow[i]);if(e.code==='KeyR')rerollBtn.click();return}
+  if(lvlOpen){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4}[e.code];if(i!==undefined&&offersNow[i])pick(offersNow[i]);if(e.code==='KeyR')rerollBtn.click();return}
   if(e.code==='Space'||e.code==='Enter'){const ae=document.activeElement;if(ae&&ae!==go&&ae.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat)tryPlay()}});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')release()});
 addEventListener('blur',release);
